@@ -254,7 +254,7 @@ def logo():
     b = R0 + '/../assets/fonts/grenze-gotisch-latin-700-normal.woff2'
     w, h = 960, 300; x, y = grid(w, h); ft = ImageFont.truetype(b, 268 * SS); im = Image.new('L', (w * SS, h * SS)); d = ImageDraw.Draw(im); bb = d.textbbox((0, 0), 'Diabloid', font=ft); d.text(((w * SS - bb[2] - bb[0]) / 2, (h * SS - bb[3] - bb[1]) / 2 - 10 * SS), 'Diabloid', font=ft, fill=255); m = np.asarray(im) / 255.; e = edt(m > .5) / SS; out = np.clip(9 - edt(m < .5) / SS, 0, 9) * (m < .5) + 9 * (m >= .5)
     back = metal(np.minimum(out, 5), np.clip(blur((out > .5) * 1., .7), 0, 1), 'dark', .8, 2); H = np.minimum(e, 9) * 1.25 - 1.7 * np.exp(-((e - 6.2) / 1.3) ** 2); g = metal(H, m, 'gold', .6, 5, wear=1.6); v = sm(-30, 118, y); n = noise(x.shape, 9, 77, 5)
-    hot = np.clip(v * 1.15 + n * .16 - .28, 0, 1); g = tint(g, (190, 34, 8), hot * .62); o = over(back, g); cr = np.exp(-(noise(x.shape, 16, 31, 5) / .055) ** 2) * m * sm(-70, 60, y) * sm(1, 5, e); o = over(o, light(x.shape, (255, 110, 24), blur(cr, 1.6) * .8), light(x.shape, (255, 226, 130), cr * .85))
+    g = tint(g, (255, 226, 150), .34 * sm(50, -110, y) * g[..., 0]); hot = np.clip(v * 1.15 + n * .16 - .28, 0, 1); g = tint(g, (206, 40, 8), hot * .66); o = over(back, g); cr = np.exp(-(noise(x.shape, 16, 31, 5) / .055) ** 2) * m * sm(-70, 60, y) * sm(1, 5, e); o = over(o, light(x.shape, (255, 110, 24), blur(cr, 1.6) * .8), light(x.shape, (255, 226, 130), cr * .85))
     gl = blur(out / 9, 16 * SS); o = over(light(x.shape, (190, 44, 8), gl * .55 * sm(-120, 90, y)), shadow(back[..., 3], 5, 0, 5, .9), o); put('logo', o, 84)
 def medal(name, ico, size):
     w = 216; x, y = grid(w, w); r = np.hypot(x, y); a = np.arctan2(y, x); L = []
