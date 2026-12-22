@@ -6,7 +6,8 @@ import { A, loadAll, makeChar, weapon, Animator } from './assets.js';
 import { fx, initFx, C, G as GR } from './fx.js';
 import { initAudio, setSound, sfx, mood } from './audio.js';
 import { Level } from './level.js';
-import { CLASSES, SKILLS, TREE } from './data.js';
+import { CLASSES, SKILLS, TREE, genItem } from './data.js';
+import { Foe } from './enemies.js'; import * as BLD from './build.js';
 import { derive } from './player.js';
 import { loadSave, newSave, store, enterZone, clearZone, tick, delta } from './game.js';
 import { ui, I, buildHud, bindKeys, closePanel, openPanel } from './ui.js';
@@ -50,7 +51,7 @@ function loop(t) { requestAnimationFrame(loop); const dt = Math.min(.05, (t - pr
 
 async function boot() {
   const bar = $('#bootbar'); try {
-    const t = G.set.q === 'auto' ? (/iPhone|iPad|Macintosh/.test(navigator.userAgent) || (navigator.deviceMemory || 4) >= 6 ? 2 : 1) : +G.set.q; gfx.tier = DBG.has('q') ? +DBG.get('q') : t; initGfx($('#c')); await loadAll(p => bar.style.width = p * 100 + '%'); await Promise.all(['700 20px "Alegreya SC"', '500 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '700 60px "Grenze Gotisch"'].map(f => document.fonts.load(f, 'Ая Dd').catch(() => { }))); initFx(); ui.applySet(); bindKeys(); title(); ui.resizeOv(); addEventListener('resize', ui.resizeOv); if (DBG.has('debug')) Object.defineProperties(window, Object.getOwnPropertyDescriptors({ G, gfx, fx, I, step, start, newSave, ui, openPanel, closePanel, enterZone, A, THREE, TREE, drv: derive, dlt: it => { const d = delta(it, it.slot); return d.dps + d.ehp; }, get skl() { return SKILLS[G.save.cls]; } })); requestAnimationFrame(loop); await wait(150); const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 700);
+    const t = G.set.q === 'auto' ? (/iPhone|iPad|Macintosh/.test(navigator.userAgent) || (navigator.deviceMemory || 4) >= 6 ? 2 : 1) : +G.set.q; gfx.tier = DBG.has('q') ? +DBG.get('q') : t; initGfx($('#c')); await loadAll(p => bar.style.width = p * 100 + '%'); await Promise.all(['700 20px "Alegreya SC"', '500 16px "Alegreya Sans"', '800 16px "Alegreya Sans"', '700 60px "Grenze Gotisch"'].map(f => document.fonts.load(f, 'Ая Dd').catch(() => { }))); initFx(); ui.applySet(); bindKeys(); title(); ui.resizeOv(); addEventListener('resize', ui.resizeOv); if (DBG.has('debug')) Object.defineProperties(window, Object.getOwnPropertyDescriptors({ Foe, B: BLD, genItem, G, gfx, fx, I, step, start, newSave, ui, openPanel, closePanel, enterZone, A, THREE, TREE, drv: derive, dlt: it => { const d = delta(it, it.slot); return d.dps + d.ehp; }, get skl() { return SKILLS[G.save.cls]; } })); requestAnimationFrame(loop); await wait(150); const b = $('#boot'); b.style.opacity = 0; setTimeout(() => b.remove(), 700);
   } catch (e) { console.error(e); $('#bootmsg').textContent = /webgl/i.test(e.message) ? 'Браузер не дал включить 3D-графику. Откройте игру в свежем Safari или Chrome.' : 'Не удалось загрузить игру. Проверьте связь и обновите страницу. (' + e.message + ')'; }
 }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { store(); if (G.mode === 'play' && !DBG.has('debug')) openPanel('set'); } else initAudioIf(); }); const initAudioIf = () => { if (G.save) initAudio(); }; document.addEventListener('contextmenu', e => e.preventDefault()); document.addEventListener('gesturestart', e => e.preventDefault()); document.addEventListener('touchmove', e => { if (!e.target.closest?.('.scr')) e.preventDefault(); }, { passive: false });

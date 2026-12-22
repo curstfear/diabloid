@@ -15,11 +15,12 @@ export const STATS = {
   addFire: plus(' урона огнём к ударам'), addCold: plus(' урона холодом к ударам'), addLight: plus(' урона молнией к ударам'),
   crit: pc('к шансу крита'), critM: pc('к силе крита'), aspd: pc('к скорости атаки'), arm: plus(' к броне'), armP: pc('к броне'), eva: plus(' к уклонению'), evaP: pc('к уклонению'), es: plus(' к энергощиту'), esP: pc('к энергощиту'),
   resF: pc('к сопротивлению огню'), resC: pc('к сопротивлению холоду'), resL: pc('к сопротивлению молнии'), resA: pc('ко всем сопротивлениям'),
-  ms: pc('к скорости бега'), leech: v => `${v}% урона возвращается здоровьем`, cdr: pc('к скорости перезарядки'), area: pc('к области действия'), cost: v => `−${v}% к расходу маны`, flask: pc('к зарядам склянок'), proj: v => `+${v} снаряд`, stun: pc('к оглушению'), ail: pc('к силе поджога, озноба и шока'), lifeKill: v => `+${v} здоровья за убийство`, manaKill: v => `+${v} маны за убийство`, rarity: pc('к редкости добычи'), xp: pc('к опыту'),
+  ms: pc('к скорости бега'), leech: v => `${v}% урона возвращается здоровьем`, cdr: pc('к скорости перезарядки'), area: pc('к области действия'), pen: pc('к пробиванию сопротивлений'), cost: v => `${v < 0 ? '+' : '−'}${Math.abs(v)}% к расходу маны`, flask: pc('к зарядам склянок'), proj: v => `+${v} снаряд`, stun: pc('к оглушению'), ail: pc('к силе поджога, озноба и шока'), lifeKill: v => `+${v} здоровья за убийство`, manaKill: v => `+${v} маны за убийство`, rarity: pc('к редкости добычи'), xp: pc('к опыту'),
 };
 export const SPECIAL = {
   bloodMagic: 'Умения тратят здоровье вместо маны', cull: 'Добивает врагов, у которых меньше 15% здоровья', ifrit: 'Перекат оставляет огненный след', storm: 'Криты бьют молнией по соседним врагам', iceheart: 'Когда вас ранят, вспыхивает кольцо льда (раз в 4 с)', reaper: 'Убитые враги взрываются с шансом 35%', twin: 'Шанс 25% повторить умение бесплатно', iron: 'Броня действует и на стихийный урон',
-  glass: 'Криты наносят на 60% больше урона', shadow: 'Перекат перезаряжается на 45% быстрее', mom: '30% урона сначала снимает ману', resonance: 'Любой удар может поджечь, заморозить или ударить током', frenzy: 'Убийства ускоряют атаку на 4 с, складывается до 6 раз', thorns: 'Ближний удар по вам возвращается врагу трёхкратно',
+  glass: 'Криты наносят на 60% больше урона', shadow: 'Перекат перезаряжается на 45% быстрее', mom: '30% урона сначала снимает ману', resonance: 'Любой удар может поджечь, заморозить или ударить током', frenzy: 'Убийства ускоряют атаку на 4 с, складывается до 6 раз', giant: 'Урон выше на 1% за каждые 25 единиц максимума здоровья', rage: 'Чем меньше здоровья, тем больше урон: до +60%', hunter: 'На 35% больше урона редким врагам и боссам', fate: 'Криты сокращают перезарядку умений на 0,15 с', abyss: 'Урон выше на 0,25% за каждую единицу максимума маны', triad: 'Удар стихией ослабляет врага к двум другим: +25% урона на 4 с',
+  thorns: 'Ближний удар по вам возвращается врагу трёхкратно',
 };
 
 export const SLOTS = { weapon: 'Оружие', helm: 'Шлем', chest: 'Доспех', gloves: 'Перчатки', boots: 'Сапоги', amulet: 'Амулет', ring: 'Кольцо', ring2: 'Кольцо' };
@@ -44,7 +45,7 @@ export const AFFIX = [
   ['life', 8, 16, 2.6, 14, [...AR, ...J], 'Крепкий'], ['mana', 6, 12, 1.5, 6, [...AR, ...J], 'Ясный'], ['regen', 1, 2, .3, 5, [...AR, ...J], 'Живучий'], ['mregen', 10, 20, .6, 5, J, 'Мудрый'],
   ['arm', 8, 18, 3, 5, AR, 'Кованый'], ['eva', 8, 18, 3, 5, AR, 'Лёгкий'], ['es', 5, 10, 1.7, 5, AR, 'Мерцающий'],
   ['resF', 8, 16, .5, 7, [...AR, ...J], 'Закалённый'], ['resC', 8, 16, .5, 7, [...AR, ...J], 'Северный'], ['resL', 8, 16, .5, 7, [...AR, ...J], 'Заземлённый'], ['resA', 4, 7, .25, 3, J, 'Радужный'],
-  ['ms', 6, 10, .25, 14, ['boots'], 'Быстрый'], ['leech', 1, 2, .03, 3, [W, 'gloves', 'ring'], 'Вампирский'], ['cdr', 5, 9, .2, 4, ['helm', 'amulet'], 'Спешный'], ['area', 6, 10, .25, 4, [W, 'helm', 'amulet'], 'Широкий'], ['lifeKill', 2, 4, .5, 4, [W, 'ring', 'gloves'], 'Голодный'], ['manaKill', 1, 3, .2, 4, [W, 'ring'], 'Жадный'], ['rarity', 6, 12, .4, 4, ['ring', 'amulet', 'boots', 'helm'], 'Удачливый'], ['flask', 10, 20, .4, 3, ['chest', 'amulet'], 'Полный'],
+  ['pen', 4, 8, .2, 4, [W, 'amulet'], 'Пронзающий'], ['ms', 6, 10, .25, 14, ['boots'], 'Быстрый'], ['leech', 1, 2, .03, 3, [W, 'gloves', 'ring'], 'Вампирский'], ['cdr', 5, 9, .2, 4, ['helm', 'amulet'], 'Спешный'], ['area', 6, 10, .25, 4, [W, 'helm', 'amulet'], 'Широкий'], ['lifeKill', 2, 4, .5, 4, [W, 'ring', 'gloves'], 'Голодный'], ['manaKill', 1, 3, .2, 4, [W, 'ring'], 'Жадный'], ['rarity', 6, 12, .4, 4, ['ring', 'amulet', 'boots', 'helm'], 'Удачливый'], ['flask', 10, 20, .4, 3, ['chest', 'amulet'], 'Полный'],
 ];
 const NOUN = ['Клык', 'Вой', 'Клятва', 'Прах', 'Шёпот', 'Скорбь', 'Гнев', 'Зов', 'Бич', 'Тень', 'Голод', 'Рок', 'Плач', 'Осколок'], OF = ['склепа', 'ворона', 'бездны', 'мертвеца', 'палача', 'зимы', 'пепла', 'бури', 'волка', 'змеи', 'пустоты', 'судьи', 'могилы', 'королей'];
 export const UNIQUES = [
@@ -94,21 +95,33 @@ export const SKILLS = {
     { id: 'w1', name: 'Прыжок', icon: 'quake-stomp', el: 'phys', pct: 2.1, mana: 9, cd: 3.2, lv: 1, aim: 'point', range: 9, r: 3.4, d: 'Прыгает в точку и оглушает всех при приземлении.' },
     { id: 'w2', name: 'Раскол', icon: 'earth-crack', el: 'fire', pct: 1.7, mana: 11, cd: 3.6, lv: 2, aim: 'dir', range: 12, d: 'Огненная трещина бежит по земле и взрывается под врагами.' },
     { id: 'w3', name: 'Вихрь', icon: 'whirlwind', el: 'phys', pct: .62, mana: 16, cd: 6, lv: 4, aim: 'self', range: 3.2, r: 3, d: 'Крутится 2,6 с и режет всех вокруг. Во время вихря можно бежать.' },
-    { id: 'w4', name: 'Клич', icon: 'shouting', el: 'phys', pct: 1.2, mana: 18, cd: 14, lv: 7, aim: 'self', range: 7, r: 7, d: 'Отбрасывает врагов, лечит на 20% и даёт +40% урона на 8 с.' }],
+    { id: 'w4', name: 'Клич', icon: 'shouting', el: 'phys', pct: 1.2, mana: 18, cd: 14, lv: 7, aim: 'self', range: 7, r: 7, d: 'Отбрасывает врагов, лечит на 20% и даёт +40% урона на 8 с.' },
+    { id: 'w5', name: 'Бросок топора', icon: 'spinning-blades', el: 'phys', pct: .8, mana: 9, cd: 3, lv: 1, aim: 'dir', range: 9, d: 'Крутящийся топор летит вперёд и возвращается, режет всех на пути туда и обратно.' },
+    { id: 'w6', name: 'Кровавый удар', icon: 'bleeding-wound', el: 'phys', pct: 2.6, mana: 12, cd: 4, lv: 3, aim: 'dir', range: 4, r: 4, d: 'Тяжёлый удар дугой. Раны кровоточат ещё 4 с на 120% урона.' },
+    { id: 'w7', name: 'Рывок', icon: 'shield-bash', el: 'phys', pct: 1.6, mana: 8, cd: 4.5, lv: 5, aim: 'dir', range: 8, d: 'Проносится сквозь врагов, сбивает их с ног. Во время рывка вас нельзя ранить.' },
+    { id: 'w8', name: 'Землетрясение', icon: 'earth-spit', el: 'fire', pct: 1.35, mana: 24, cd: 11, lv: 9, aim: 'self', range: 6, r: 5, d: 'Три толчка подряд, каждый шире и сильнее прошлого.' }],
   ran: [
     { id: 'r0', name: 'Выстрел', icon: 'crossbow', el: 'phys', pct: 1, range: 15, d: 'Быстрый болт в ближайшего врага.' },
     { id: 'r1', name: 'Залп', icon: 'arrow-cluster', el: 'phys', pct: .95, mana: 9, cd: 2.6, lv: 1, aim: 'dir', range: 13, d: 'Веер из семи болтов, каждый пробивает двух врагов.' },
     { id: 'r2', name: 'Морозная граната', icon: 'ice-bomb', el: 'cold', pct: 1.9, mana: 11, cd: 4, lv: 2, aim: 'point', range: 10, r: 3.6, d: 'Взрывается холодом и замораживает врагов.' },
     { id: 'r3', name: 'Ливень болтов', icon: 'heavy-rain', el: 'phys', pct: .6, mana: 16, cd: 7, lv: 4, aim: 'point', range: 11, r: 4, d: 'Три секунды осыпает область болтами.' },
-    { id: 'r4', name: 'Самострел', icon: 'sentry-gun', el: 'light', pct: .75, mana: 18, cd: 11, lv: 7, aim: 'point', range: 7, r: 2, d: 'Ставит турель. Она 9 с сама стреляет разрядами.' }],
+    { id: 'r4', name: 'Самострел', icon: 'sentry-gun', el: 'light', pct: .75, mana: 18, cd: 11, lv: 7, aim: 'point', range: 7, r: 2, d: 'Ставит турель. Она 9 с сама стреляет разрядами.' },
+    { id: 'r5', name: 'Облако яда', icon: 'poison-gas', el: 'chaos', pct: .42, mana: 10, cd: 5, lv: 1, aim: 'point', range: 10, r: 3.4, d: 'Ядовитый туман висит 5 с. Яд обходит сопротивления, его усиливает физический урон.' },
+    { id: 'r6', name: 'Рикошет', icon: 'ricochet', el: 'phys', pct: 1.35, mana: 11, cd: 3.4, lv: 3, aim: 'dir', range: 12, d: 'Болт отскакивает от врага к врагу до пяти раз.' },
+    { id: 'r7', name: 'Отскок', icon: 'jump-across', el: 'phys', pct: .9, mana: 8, cd: 5, lv: 5, aim: 'dir', range: 10, d: 'Отпрыгивает назад и выпускает веер из пяти болтов. В прыжке вас нельзя ранить.' },
+    { id: 'r8', name: 'Пробивной выстрел', icon: 'supersonic-arrow', el: 'phys', pct: 4.2, mana: 20, cd: 7, lv: 9, aim: 'dir', range: 16, d: 'Долгий прицел, затем болт прошивает всех на линии. Шанс крита +20%.' }],
   mag: [
     { id: 'm0', name: 'Искры', icon: 'lightning-arc', el: 'light', pct: .95, range: 13, d: 'Искра сама доворачивает к врагу.' },
     { id: 'm1', name: 'Огненный шар', icon: 'fireball', el: 'fire', pct: 2, mana: 9, cd: 2.2, lv: 1, aim: 'dir', range: 14, r: 2.8, d: 'Взрывается при попадании и поджигает.' },
     { id: 'm2', name: 'Кольцо льда', icon: 'frozen-ring', el: 'cold', pct: 1.5, mana: 12, cd: 4.5, lv: 2, aim: 'self', range: 5.4, r: 5.4, d: 'Волна холода вокруг вас. Замораживает.' },
     { id: 'm3', name: 'Цепная молния', icon: 'chain-lightning', el: 'light', pct: 1.5, mana: 14, cd: 3.4, lv: 4, aim: 'dir', range: 12, d: 'Перескакивает между врагами до шести раз.' },
-    { id: 'm4', name: 'Метеор', icon: 'burning-meteor', el: 'fire', pct: 4.4, mana: 22, cd: 9, lv: 7, aim: 'point', range: 12, r: 4.6, d: 'Падает с неба и оставляет горящую землю.' }],
+    { id: 'm4', name: 'Метеор', icon: 'burning-meteor', el: 'fire', pct: 4.4, mana: 22, cd: 9, lv: 7, aim: 'point', range: 12, r: 4.6, d: 'Падает с неба и оставляет горящую землю.' },
+    { id: 'm5', name: 'Ледяное копьё', icon: 'ice-spear', el: 'cold', pct: 1.7, mana: 9, cd: 2, lv: 1, aim: 'dir', range: 15, d: 'Пробивает врагов насквозь. Шанс крита +12%.' },
+    { id: 'm6', name: 'Буря', icon: 'lightning-storm', el: 'light', pct: .65, mana: 18, cd: 8, lv: 3, aim: 'point', range: 10, r: 4.5, d: 'Пять секунд бьёт молниями по врагам в области.' },
+    { id: 'm7', name: 'Мерцание', icon: 'teleport', el: 'light', pct: 1.1, mana: 12, cd: 5, lv: 5, aim: 'point', range: 8, r: 3, d: 'Мгновенно переносит в точку. На старом и новом месте бьёт разряд.' },
+    { id: 'm8', name: 'Стена огня', icon: 'fire-wave', el: 'fire', pct: .75, mana: 20, cd: 9, lv: 9, aim: 'point', range: 10, r: 4.5, d: 'Ставит поперёк пути стену пламени на 6 с.' }],
 };
-export const SOCKET_LV = [1, 8, 16];
+export const SOCKET_LV = [1, 8, 16, 28];
 export const SUPPORTS = {
   multi: { n: 'Множество', icon: 'thrown-daggers', c: '#c9d36a', d: r => `+2 снаряда или повтора удара, урон −${28 - r * 3}%` },
   power: { n: 'Свирепость', icon: 'biceps', c: '#d86a4a', d: r => `+${25 + r * 9}% урона, расход маны +30%` },
@@ -121,9 +134,15 @@ export const SUPPORTS = {
   echo: { n: 'Эхо', icon: 'echo-ripples', c: '#b79be0', d: r => `Умение повторяется с ${35 + r * 6}% силы` },
   cull: { n: 'Палач', icon: 'guillotine', c: '#a8a090', d: r => `+${40 + r * 12}% урона врагам, у которых меньше половины здоровья` },
   corpse: { n: 'Трупный взрыв', icon: 'mine-explosion', c: '#8bd06a', d: r => `Убитые умением взрываются на ${8 + r * 3}% своего здоровья` },
+  pen: { n: 'Пронзание', icon: 'armor-punch', c: '#d8a05a', d: r => `Пробивает ${18 + r * 5}% сопротивления врага` },
+  conc: { n: 'Сосредоточение', icon: 'concentric-crescents', c: '#e05a8a', d: r => `+${32 + r * 9}% урона, область действия меньше на 25%` },
+  prec: { n: 'Точность', icon: 'eye-target', c: '#f0e08a', d: r => `Шанс крита +${5 + r * 2}%, сила крита +${15 + r * 8}%` },
+  long: { n: 'Продление', icon: 'hourglass', c: '#6fc0d8', d: r => `Длительность умения больше на ${30 + r * 10}%, урон выше на ${4 + r * 3}%` },
+  trig: { n: 'Спуск', icon: 'target-shot', c: '#7ad0a0', d: r => `Крит умением ускоряет перезарядку остальных на ${(.15 + r * .06).toFixed(2)} с` },
+  curse: { n: 'Проклятие', icon: 'cursed-star', c: '#a050d0', d: r => `Задетые умением 4 с получают на ${8 + r * 4}% больше урона` },
 };
 export function supportMods(list, ranks) { // -> модификаторы
-  const m = { more: 1, area: 1, proj: 0, cdr: 0, cost: 1, leech: 0, echo: 0, cull: 0, corpse: 0, chain: 0, el: null, ail: 1 }; for (const s of list) { if (!s) continue; const r = ranks[s] || 1; if (s === 'multi') { m.proj += 2; m.more *= 1 - (28 - r * 3) / 100; } else if (s === 'power') { m.more *= 1 + (25 + r * 9) / 100; m.cost *= 1.3; } else if (s === 'area') m.area *= 1 + (25 + r * 8) / 200; else if (s === 'haste') m.cdr += (22 + r * 5) / 100; else if (s === 'fire') { m.el = 'fire'; m.more *= 1 + (14 + r * 6) / 100; m.ail = 9; } else if (s === 'cold') { m.el = 'cold'; m.more *= 1 + (10 + r * 5) / 100; m.ail = 2; } else if (s === 'light') { m.el = 'light'; m.chain += (18 + r * 5) / 100; } else if (s === 'leech') m.leech += 2 + r; else if (s === 'echo') m.echo = (35 + r * 6) / 100; else if (s === 'cull') m.cull = (40 + r * 12) / 100; else if (s === 'corpse') m.corpse = (8 + r * 3) / 100; } return m;
+  const m = { more: 1, area: 1, proj: 0, cdr: 0, cost: 1, leech: 0, echo: 0, cull: 0, corpse: 0, chain: 0, el: null, elS: 0, ail: 1, crit: 0, critX: 0, pen: 0, dur: 1, freeze: 0, trig: 0, curse: 0, stunM: 0 }; for (const s of list) { if (!s) continue; const r = ranks[s] || 1; if (s === 'multi') { m.proj += 2; m.more *= 1 - (28 - r * 3) / 100; } else if (s === 'power') { m.more *= 1 + (25 + r * 9) / 100; m.cost *= 1.3; } else if (s === 'area') m.area *= 1 + (25 + r * 8) / 200; else if (s === 'haste') m.cdr += (22 + r * 5) / 100; else if (s === 'fire') { m.el = 'fire'; m.elS = 1; m.more *= 1 + (14 + r * 6) / 100; m.ail = 9; } else if (s === 'cold') { m.el = 'cold'; m.elS = 1; m.more *= 1 + (10 + r * 5) / 100; m.ail = 2; } else if (s === 'light') { m.el = 'light'; m.elS = 1; m.chain += (18 + r * 5) / 100; } else if (s === 'leech') m.leech += 2 + r; else if (s === 'echo') m.echo = (35 + r * 6) / 100; else if (s === 'cull') m.cull = (40 + r * 12) / 100; else if (s === 'corpse') m.corpse = (8 + r * 3) / 100; else if (s === 'pen') m.pen += (18 + r * 5) / 100; else if (s === 'conc') { m.more *= 1 + (32 + r * 9) / 100; m.area *= .75; } else if (s === 'prec') { m.crit += (5 + r * 2) / 100; m.critX += (15 + r * 8) / 100; } else if (s === 'long') { m.dur *= 1 + (30 + r * 10) / 100; m.more *= 1 + (4 + r * 3) / 100; } else if (s === 'trig') m.trig += .15 + r * .06; else if (s === 'curse') { m.curse += (8 + r * 4) / 100; m.curseT = 4; } } return m;
 }
 
 // ---------- древо талантов ----------
@@ -137,6 +156,14 @@ export const TREE = { nodes: [], edges: [] };
 SEC.forEach((s, k) => { POL.forEach(([r, o], i) => { const a = (s.a + o) * Math.PI / 180, [n, st, sp] = s.n[i]; TREE.nodes.push({ id: k * 17 + i, x: Math.cos(a) * r, y: Math.sin(a) * r, n: n || 'Малый талант', st, sp, k: sp ? 3 : n ? (i === 0 ? 1 : 2) : 0, start: i === 0 ? k : -1, sec: k }); }); ED.forEach(([a, b]) => TREE.edges.push([k * 17 + a, k * 17 + b])); });
 [['', { life: 10, aspd: 3 }], ['', { crit: 12, mana: 10 }], ['', { life: 10, es: 10 }]].forEach(([n, st], k) => { const a = (SEC[k].a + 60) * Math.PI / 180, id = 51 + k; TREE.nodes.push({ id, x: Math.cos(a) * 2.5, y: Math.sin(a) * 2.5, n: 'Малый талант', st, k: 0, start: -1, sec: -1 }); TREE.edges.push([k * 17 + 3, id], [id, ((k + 1) % 3) * 17 + 2]); });
 [['Кровь и сталь', { life: 25, aspd: 6, leech: 1 }], ['Чародей-убийца', { crit: 30, cdr: 8, dmg: 10 }], ['Боевой маг', { es: 25, life: 25, resA: 8 }]].forEach(([n, st], k) => { const a = (SEC[k].a + 60) * Math.PI / 180, id = 54 + k; TREE.nodes.push({ id, x: Math.cos(a) * 5.1, y: Math.sin(a) * 5.1, n, st, k: 2, start: -1, sec: -1 }); TREE.edges.push([k * 17 + 10, id], [id, ((k + 1) % 3) * 17 + 7]); });
+// внешнее кольцо: по восемь узлов на класс
+const OUT = [
+  [['', { physD: 12, arm: 30 }], ['Кровопийца', { leech: 2, lifeKill: 8, physD: 15 }], ['', { lifeP: 5 }], ['Исполин', { lifeP: 15, stun: 40, aspd: -6 }, 'giant'], ['', { fireD: 14, area: 4 }], ['Дитя пепла', { fireD: 30, pen: 10 }], ['', { armP: 15, resA: 4 }], ['Неистовство', { physD: 10, aspd: 6 }, 'rage']],
+  [['', { crit: 18, eva: 25 }], ['Ядовитый клык', { physD: 22, ail: 40 }], ['', { ms: 3, aspd: 4 }], ['Охотник за головами', { dmg: 12, rarity: 25 }, 'hunter'], ['', { critM: 15, life: 10 }], ['Пронзающий взгляд', { pen: 12, crit: 30 }], ['', { evaP: 15, resA: 4 }], ['Рука судьбы', { crit: 25 }, 'fate']],
+  [['', { es: 22, resA: 3 }], ['Ледяная кровь', { coldD: 30, pen: 10, es: 15 }], ['', { mana: 25, dmg: 6 }], ['Заклинатель бездны', { manaP: 15, cost: -20 }, 'abyss'], ['', { lightD: 14, crit: 12 }], ['Громовержец', { lightD: 30, crit: 25 }], ['', { cdr: 5, esP: 12 }], ['Стихийная триада', { fireD: 12, coldD: 12, lightD: 12 }, 'triad']]];
+const OP = [[6.1, -42], [7.3, -46], [8, -35], [8.8, -22], [8, 35], [7.3, 46], [6.1, 42], [8.8, 22]], OE = [[7, 'o0'], ['o0', 'o1'], ['o1', 'o2'], ['o2', 'o3'], [13, 'o2'], [10, 'o6'], ['o6', 'o5'], ['o5', 'o4'], ['o4', 'o7'], [14, 'o4']];
+OUT.forEach((L, k) => { const id0 = 57 + k * 8; L.forEach(([n, st, sp], i) => { const a = (SEC[k].a + OP[i][1]) * Math.PI / 180, r = OP[i][0]; TREE.nodes.push({ id: id0 + i, x: Math.cos(a) * r, y: Math.sin(a) * r, n: n || 'Малый талант', st, sp, k: sp ? 3 : n ? 2 : 0, start: -1, sec: k }); }); const q = v => typeof v === 'string' ? id0 + +v[1] : k * 17 + v; OE.forEach(([a, b]) => TREE.edges.push([q(a), q(b)])); });
+TREE.R = 9.4;
 TREE.adj = TREE.nodes.map(() => []); TREE.edges.forEach(([a, b]) => { TREE.adj[a].push(b); TREE.adj[b].push(a); });
 
 // ---------- зоны ----------

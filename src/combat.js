@@ -7,14 +7,16 @@ import { rnd, irnd, pick, chance, clamp, dist, angDiff, TAU, wpick, fmt, shuffle
 import { genItem, SUPPORTS, RARITY, ORBS, salvage, SKILLS } from './data.js';
 
 const TC = { phys: '#efe3cb', fire: '#ff9a4a', cold: '#9adcff', light: '#c3caff', chaos: '#a6ff7a' };
-const EK = { phys: 'physD', fire: 'fireD', cold: 'coldD', light: 'lightD' };
+const EK = { phys: 'physD', fire: 'fireD', cold: 'coldD', light: 'lightD', chaos: 'physD' };
 const ec = e => C[e] || C.phys;
 
 export function hurtFoe(f, o) {
   if (f.dead || f.immune) return 0; const P = G.P, S = P.S, m = o.m; let el = o.el || m?.el || o.sk?.el || 'phys', d, crit = false;
   if (o.flat !== undefined) d = o.flat; else {
     const inc = 1 + (S.g('dmg') + S.g(EK[el])) / 100, pct = (o.pct ?? o.sk?.pct ?? 1) * (o.k ?? 1); d = rnd(S.wmin, S.wmax) * pct * (m?.more ?? 1) * inc; for (const [k, e] of [['addFire', 'fire'], ['addCold', 'cold'], ['addLight', 'light']]) if (S[k]) d += S[k] * Math.min(1.4, pct) * (1 + (S.g('dmg') + S.g(EK[e])) / 100);
-    if (!o.dot && chance(S.critC)) { crit = true; d *= S.critX; } }
+    if (!o.dot && chance(S.critC + (m?.crit || 0))) { crit = true; d *= S.critX + (m?.critX || 0); } if (S.sp.has('rage')) d *= 1 + .6 * (1 - P.hp / S.life); }
+  const rs = f.res[el] || 0; if (rs) d *= 1 - (rs > 0 ? Math.max(0, rs - (m?.pen || 0) - S.g('pen') / 100) : rs - (m?.pen || 0) * .5); if (f.curT > G.t) d *= 1 + f.curK; if (S.sp.has('hunter') && f.rar >= 2) d *= 1.35; if (S.sp.has('triad') && el !== 'phys') { if (f.triT > G.t && f.triE !== el) d *= 1.25; f.triT = G.t + 4; f.triE = el; }
+  if (m?.curse) { f.curK = Math.max(f.curT > G.t ? f.curK : 0, m.curse); f.curT = G.t + (m.curseT || 4); }
   if (f.shock > 0) d *= 1.22; if (f.stun > 0 && f.boss) d *= 1.35; if (f.guard) d *= .55; const hpK = f.hp / f.max; if (m?.cull && hpK < .5) d *= 1 + m.cull; if (S.sp.has('cull') && !f.boss && hpK < .15) d = Math.max(d, f.hp + 1);
   d = Math.max(1, d); f.hp -= d; f.hitT = 2.5; f.obj.userData.u.uFlash.value = crit ? 1.3 : .75; if (f.rar >= 2) G.foe = f; if (f.sleep) f.wake?.();
   const lee = (S.g('leech') + (m?.leech || 0)) / 100; if (lee) P.hp = Math.min(S.life, P.hp + Math.min(d, f.max) * lee * .5);
@@ -22,13 +24,14 @@ export function hurtFoe(f, o) {
   if (!o.dot) {
     const y = 1.15 * f.sc; if (!o.lite || chance(.5)) fx.hitSpark(f.x - dx * .3, y, f.z - dz * .3, ec(el), dx, dz, crit); f.bleed(dx, dz, crit ? 7 : o.lite ? 2 : 4); fx.text(f.x, 2.2 * f.sc, f.z, fmt(d) + (crit ? '!' : ''), crit ? '#ffd84a' : TC[el], crit ? 25 : o.lite ? 15 : 18, { crit }); sfx(crit ? 'crit' : 'hit', o.lite ? .4 : .8);
     if (crit) { gfx.shake = Math.max(gfx.shake, .28); G.stop = Math.max(G.stop, .035); }
+    if (m?.manaHit) P.mp = Math.min(S.mana, P.mp + m.manaHit); if (crit) { const q = (m?.trig || 0) + (S.sp.has('fate') ? .15 : 0); if (q) for (let i = 1; i < 5; i++) if (i !== m?.slot || S.sp.has('fate')) P.cds[i] -= q; }
     if (o.knock) { const k = o.knock / f.mass; f.kv.x += dx * k; f.kv.z += dz * k; }
-    const reso = S.sp.has('resonance') && chance(.3) ? pick(['fire', 'cold', 'light']) : null, ail = (m?.ail || 1) * (1 + S.g('ail') / 100), str = d / f.max; const ap = e => { if (e === 'fire' && chance(.28 * ail)) { f.burn = 3; f.burnD = Math.max(f.burnD || 0, d * .22 * (1 + S.g('ail') / 100)); } if (e === 'cold') { f.chill = 2.2; if (chance(clamp((o.freeze || 0) + str * .8 + .04) * (m?.ail === 2 ? 1.6 : 1))) f.freeze(1.5); } if (e === 'light' && chance(.35 * ail)) f.shock = 3.5; }; ap(el); if (reso) ap(reso);
+    const reso = S.sp.has('resonance') && chance(.3) ? pick(['fire', 'cold', 'light']) : null, ail = (m?.ail || 1) * (1 + S.g('ail') / 100), str = d / f.max; const ap = e => { if (e === 'fire' && chance(.28 * ail)) { f.burn = 3; f.burnD = Math.max(f.burnD || 0, d * .22 * (1 + S.g('ail') / 100)); } if (e === 'cold') { f.chill = 2.2; if (chance(clamp((o.freeze || 0) + (m?.freeze || 0) + str * .8 + .04) * (m?.ail === 2 ? 1.6 : 1))) f.freeze(1.5); } if (e === 'light' && chance(.35 * ail)) f.shock = 3.5; }; ap(el); if (reso) ap(reso);
     if (el === 'light' && m?.chain && !o.ch && chance(m.chain)) { const t = nearFoe(f.x, f.z, 6, f); if (t) { fx.bolt({ x: f.x, y, z: f.z }, { x: t.x, y: t.sc, z: t.z }, C.light); hurtFoe(t, { ...o, k: (o.k ?? 1) * .6, ch: true, x: f.x, z: f.z }); } }
     if (crit && S.sp.has('storm') && !o.ch) { const t = nearFoe(f.x, f.z, 7, f); if (t) { fx.bolt({ x: t.x + rnd(-1, 1), y: 9, z: t.z }, { x: t.x, y: .2, z: t.z }, C.light, { w: .7 }); hurtFoe(t, { flat: d * .5, el: 'light', ch: true }); } }
-    f.poiseHit((str * 2.2 + .05) * (o.stun ?? 1) * (1 + S.g('stun') / 100) * (el === 'phys' ? 1.25 : 1));
+    f.poiseHit((str * 2.2 + .05) * (o.stun ?? 1) * (m?.stunM || 1) * (1 + S.g('stun') / 100) * (el === 'phys' ? 1.25 : 1));
   } else { f.dotAcc = (f.dotAcc || 0) + d; if ((f.dotT = (f.dotT || 0) + 1) % 3 === 0) { fx.text(f.x, 2 * f.sc, f.z, fmt(f.dotAcc), TC[el], 14); f.dotAcc = 0; } }
-  if (f.hp <= 0) { f.die(dx, dz, crit); if (m?.corpse) boomCorpse(f, m.corpse); if (S.sp.has('reaper') && chance(.35)) boomCorpse(f, .22); if (S.sp.has('frenzy')) { P.fren = Math.min(6, P.fren + 1); P.frenT = 4; P.stats(); } }
+  if (f.hp <= 0) { f.die(dx, dz, crit); if (m?.resetK && m.slot) P.cds[m.slot] = 0; if (m?.corpse) boomCorpse(f, m.corpse); if (S.sp.has('reaper') && chance(.35)) boomCorpse(f, .22); if (S.sp.has('frenzy')) { P.fren = Math.min(6, P.fren + 1); P.frenT = 4; P.stats(); } }
   return d;
 }
 function boomCorpse(f, k) { const x = f.x, z = f.z; fx.later(.12, () => { fx.explode(x, z, 2.8, 0x9be05a); sfx('boom', .6); for (const q of [...G.foes]) if (!q.dead && Math.hypot(q.x - x, q.z - z) < 2.8 + q.r) hurtFoe(q, { flat: f.max * k * (q.boss ? .3 : 1), el: 'chaos', x, z }); }); }
