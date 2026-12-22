@@ -11,10 +11,16 @@ import { CLASSES, SUPPORTS, ORBS, zoneFor, ZMODS, xpFor, genItem, salvage, RARIT
 import { initBuild, levelUp } from './build.js';
 import { rnd, irnd, pick, chance, dist, wpick, shuffle, clamp } from './util.js';
 
-const KEY = 'diabloid.v1';
-export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(KEY)); return s && initBuild(s); } catch { return null; } };
-export const store = () => { if (!G.save) return; try { localStorage.setItem(KEY, JSON.stringify(G.save)); } catch { } };
-export function newSave(cls) { const s = { v: 1, cls, lv: 1, xp: 0, pts: 0, tree: [CLASSES[cls].sector * 17], eq: {}, bag: [], orbs: { spark: 1, chaos: 0, crown: 0, tear: 0 }, sup: {}, sock: {}, depth: 1, best: 1, mods: [], zq: 0, kills: 0, deaths: 0, time: 0, seen: {} }; s.eq.weapon = genItem(1, cls, 0, 'weapon'); s.eq.weapon.st = {}; return initBuild(s); }
+// Каждый герой лежит под своим ключом: испорченная запись не заденет остальных
+const OLD = 'diabloid.v1', HK = 'diabloid.hero.', LS = localStorage; export const MAXH = 12;
+const NAMES = ['Радомир', 'Ворон', 'Мстислав', 'Велимир', 'Ярополк', 'Горислав', 'Святобор', 'Остромир', 'Драгомир', 'Всеслав', 'Богумил', 'Черномор', 'Ратибор', 'Тихомир', 'Лютобор', 'Златан', 'Яромир', 'Казимир', 'Мирон', 'Гордей', 'Добрыня', 'Стоян', 'Борислав', 'Любомир'];
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7), hkeys = () => { const a = []; for (let i = 0; i < LS.length; i++) { const k = LS.key(i); if (k.startsWith(HK)) a.push(k); } return a; };
+const read = k => { try { const s = JSON.parse(LS.getItem(k)); return s && s.cls ? s : null; } catch { return null; } }, freeName = () => { const u = new Set(hkeys().map(k => read(k)?.name)); const a = NAMES.filter(n => !u.has(n)); return pick(a.length ? a : NAMES); };
+function adopt() { const s = read(OLD); if (!s) return; s.id = uid(); s.name = freeName(); s.at = Date.now(); const t = JSON.stringify(s); LS.setItem(HK + s.id, t); if (LS.getItem(HK + s.id) === t) LS.removeItem(OLD); } // единственный герой старой версии
+export function heroes() { try { adopt(); return hkeys().map(k => { try { const s = read(k); if (!s) return null; s.id = k.slice(HK.length); s.name ||= freeName(); return initBuild(s); } catch { return null; } }).filter(Boolean).sort((a, b) => (b.at || 0) - (a.at || 0)); } catch { return []; } }
+export function dropHero(id) { if (G.save?.id === id) G.save = null; try { LS.removeItem(HK + id); } catch { } }
+let full = false; export const store = () => { const s = G.save; if (!s) return; s.id ||= uid(); s.name ||= freeName(); s.at = Date.now(); try { LS.setItem(HK + s.id, JSON.stringify(s)); full = false; } catch { if (!full) { full = true; G.ui?.toast('Телефон не даёт сохранить игру. Проверьте свободное место', '#ff8a6a'); } } };
+export function newSave(cls) { const s = { v: 1, id: uid(), name: freeName(), at: Date.now(), cls, lv: 1, xp: 0, pts: 0, tree: [CLASSES[cls].sector * 17], eq: {}, bag: [], orbs: { spark: 1, chaos: 0, crown: 0, tear: 0 }, sup: {}, sock: {}, depth: 1, best: 1, mods: [], zq: 0, kills: 0, deaths: 0, time: 0, seen: {} }; s.eq.weapon = genItem(1, cls, 0, 'weapon'); s.eq.weapon.st = {}; return initBuild(s); }
 
 export function clearZone() { for (const f of G.foes) f.release(); G.foes.length = 0; G.shots.length = 0; G.hz.length = 0; G.loot.length = 0; G.packs.length = 0; fx.clear(); for (const p of G.props || []) gfx.scene.remove(p); G.props = []; G.lvl?.dispose(); G.lvl = null; G.boss = null; G.foe = null; G.portal = null; G.altar = null; }
 

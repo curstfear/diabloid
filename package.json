@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "icons": "node tools/build-icons.mjs",
-    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2021 --outfile=game.js",
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2021 --outfile=game.js && node tools/build-sw.mjs",
     "dev": "esbuild src/main.js --bundle --format=esm --outfile=game.js --servedir=. --watch"
   },
   "devDependencies": {
