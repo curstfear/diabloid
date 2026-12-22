@@ -42,7 +42,7 @@ npm run build
 
 - 3D-модели: [KayKit, Kay Lousberg](https://kaylousberg.com) (CC0)
 - Иконки: [game-icons.net](https://game-icons.net), Lorc, Delapouite и другие (CC BY 3.0)
-- Музыка собрана из сэмплов [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0) и Sonatina Symphonic Orchestra (CC Sampling Plus 1.0)
+- Музыка собрана из сэмплов [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0) и Sonatina Symphonic Orchestra, Mattias Westlund (CC Sampling Plus 1.0)
 - Звуки: [free-sfx-library](https://github.com/Robj1925/free-sfx-library) и VSCO 2 CE (CC0), подробнее в `assets/sfx/LICENSE.txt`
 - Шрифты: Forum, Alegreya SC, Alegreya Sans, Grenze Gotisch (SIL OFL)
 - Движок: [three.js](https://threejs.org) (MIT)

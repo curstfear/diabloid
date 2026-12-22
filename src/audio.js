@@ -2,7 +2,7 @@
 import { G } from './state.js';
 export const snd = { on: true, music: true };
 export const mood = { biome: 'grave', heat: 0, boss: false, title: false };
-const SFXV = 1, AMBV = 1, MUSV = .5, DIR = 'assets/';
+const SFXV = 1, AMBV = 1, MUSV = .7, DIR = 'assets/';
 let ac, sb, ab, am, mb, mlp, duck, meta, tracks; const bufs = {}, last = {}, lastV = {}, voices = [];
 const vis = () => typeof document === 'undefined' || !document.hidden, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), to = (p, v, tau, t = ac.currentTime) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); };
 const node = (g, dst) => { const n = ac.createGain(); n.gain.value = g; n.connect(dst); return n; };
