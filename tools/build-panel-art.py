@@ -176,19 +176,19 @@ def disc():
     """каменный круг под древом: резные орбиты, лучи, три окрашенных сектора"""
     forge.SS = 1; globals()['SS'] = 1
     try:
-        W = 1080; x, y = grid(W, W); d = np.hypot(x, y); an = np.degrees(np.arctan2(y, x)); k = W / 2 / 8.5; H = noise(x.shape, 7, 3) * .8 + noise(x.shape, 40, 4) * 2; cr = np.abs(noise(x.shape, 34, 12, 3)); H += np.minimum(cr, .06) * 34
+        W = 1200; x, y = grid(W, W); d = np.hypot(x, y); an = np.degrees(np.arctan2(y, x)); k = W / 2 / 10.8; H = noise(x.shape, 7, 3) * .8 + noise(x.shape, 40, 4) * 2; cr = np.abs(noise(x.shape, 34, 12, 3)); H += np.minimum(cr, .06) * 34
         g = np.zeros_like(x)
-        for r, w in ((1.45, 3), (2.33, 2), (4.25, 3), (4.42, 1.5), (6.45, 3), (6.62, 1.5), (7.75, 5)): g = np.maximum(g, np.exp(-((d - r * k) / w) ** 2) * (4 if w < 3 else 6))
-        for a0 in (-30, 90, 210): q = np.abs((an - a0 + 180) % 360 - 180) * np.pi / 180 * d; g = np.maximum(g, (np.exp(-(q / 2.6) ** 2) * 5 + np.exp(-((q - 9) / 1.4) ** 2) * 3) * (d > 1.6 * k) * (d < 7.7 * k) * (np.abs((an - a0 + 180) % 360 - 180) < 90))
+        for r, w in ((1.45, 3), (2.33, 2), (4.25, 3), (4.42, 1.5), (6.55, 3), (6.72, 1.5), (9.35, 3.5), (9.5, 1.5), (10.25, 5)): g = np.maximum(g, np.exp(-((d - r * k) / w) ** 2) * (4 if w < 3 else 6))
+        for a0 in (-30, 90, 210): q = np.abs((an - a0 + 180) % 360 - 180) * np.pi / 180 * d; g = np.maximum(g, (np.exp(-(q / 2.6) ** 2) * 5 + np.exp(-((q - 9) / 1.4) ** 2) * 3) * (d > 1.6 * k) * (d < 9.35 * k) * (np.abs((an - a0 + 180) % 360 - 180) < 90))
         # руны по внешнему поясу
         rng = np.random.default_rng(5); ru = np.zeros_like(x)
         for i in range(72):
-            t = i * 5 * np.pi / 180; ex, ey = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)]); P = lambda u, v: tuple(ex * (7.18 * k + u * 9) + ey * v * 6); pts = [P(-1, 0), P(1, 0)]; m = (np.abs(x - pts[0][0]) < 30) & (np.abs(y - pts[0][1]) < 30); ii = np.where(m); xx, yy = x[ii], y[ii]
+            t = i * 5 * np.pi / 180; ex, ey = np.array([np.cos(t), np.sin(t)]), np.array([-np.sin(t), np.cos(t)]); P = lambda u, v: tuple(ex * (9.87 * k + u * 9) + ey * v * 6); pts = [P(-1, 0), P(1, 0)]; m = (np.abs(x - pts[0][0]) < 30) & (np.abs(y - pts[0][1]) < 30); ii = np.where(m); xx, yy = x[ii], y[ii]
             for s_ in [((-1, 0), (1, 0))] + [((rng.choice([-1, -.3, .3, 1]), 0), (rng.choice([-1, 0, 1]), rng.choice([-1, 1]))) for _ in range(rng.integers(1, 4))]: ru[ii] = np.maximum(ru[ii], np.exp(-(seg(xx, yy, *P(*s_[0]), *P(*s_[1]))[0] / 1.5) ** 2) * 4)
         im = lit(H - g - ru, np.ones_like(x), 'rock', seed=3, rough=.6); im[..., :3] *= 1.18; cols = [(-90, (1.5, .62, .5)), (30, (.92, 1.02, .62)), (150, (.78, .8, 1.18))]; tc = np.zeros((*x.shape, 3), np.float32); ws = 0
         for a0, c in cols: ww = np.exp(-(((an - a0 + 180) % 360 - 180) / 46) ** 2); tc += ww[..., None] * np.array(c); ws = ws + ww
-        tc /= ws[..., None]; mix = sm(1.3 * k, 4 * k, d)[..., None]; im[..., :3] *= 1 + (tc - 1) * mix; im[..., :3] += (np.array([.20, .10, .03]) * (np.clip(g / 6, 0, 1) + np.clip(ru / 4, 0, 1) * .9)[..., None]) * .55; im[..., :3] *= (1.0 - .45 * sm(4 * k, 8 * k, d))[..., None]
-        im[..., 3] = sm(8.45 * k, 7.8 * k, d + noise(x.shape, 5, 8) * 3) * .96; save(im, OUT + 'pan-disc.webp', 66)
+        tc /= ws[..., None]; mix = sm(1.3 * k, 4 * k, d)[..., None]; im[..., :3] *= 1 + (tc - 1) * mix; im[..., :3] += (np.array([.20, .10, .03]) * (np.clip(g / 6, 0, 1) + np.clip(ru / 4, 0, 1) * .9)[..., None]) * .55; im[..., :3] *= (1.0 - .45 * sm(5 * k, 10.4 * k, d))[..., None]
+        im[..., 3] = sm(10.75 * k, 10.3 * k, d + noise(x.shape, 5, 8) * 3) * .96; save(im, OUT + 'pan-disc.webp', 66)
     finally: forge.SS = 2; globals()['SS'] = 2
 @job
 def sky():
@@ -228,6 +228,28 @@ def blood():
         cx, L_, r = rng.uniform(0, w), 40 + rng.random() ** 2.4 * 350, rng.uniform(3, 9); wob = 5 * np.sin(Y / 60 + cx); t = np.clip(Y / L_, 0, 1); rad = r * (1 - .45 * t) + (r * .75) * np.exp(-((Y - L_ + r) / (r * 1.7)) ** 2) + 14 * np.exp(-np.maximum(Y - base * .7, 0) / 14); H = np.maximum(H, np.where(Y < L_ + r, bead(X - cx - wob * t, 1) * 0 + np.sqrt(np.clip(rad ** 2 - (X - cx - wob * t) ** 2, 0, None)), 0))
     for _ in range(90): r = rng.random() ** 3 * 9 + 1.2; H = np.maximum(H, dome(X, Y, rng.uniform(0, w), rng.uniform(20, 300), r, .8))
     H = blur(H, 1.1); im = lit(H, soft(H - 1.2), 'blood', seed=3, rough=.25); im[..., :3] *= .72; im[..., 3] *= 1 - .5 * sm(60, h, Y); save(im, OUT + 'pan-blood.webp', 64)
+@job
+def rank():
+    """щиток с числом ранга; дорожка из 20 гвоздей (5-й и 12-й крупные), погасшая и горящая"""
+    w, h = 64, 48; x, y = grid(w, h); q = np.minimum(cut(x, y, w - 6, h - 6, 10), 99); f = lit(np.minimum(np.maximum(q, 0), 5), soft(q), 'dark', seed=3); f[..., :3] *= .6
+    st = over(f, lit(np.where(q > 0, bead(np.abs(q - 3.4), 3.6), 0), mat='gold', seed=4)); save(over(shadow(st[..., 3], 2, 0, 2, .9), st), OUT + 'pan-rank.webp', 88)
+    w, h = 480, 36; x, y = grid(w, h); X = x + w / 2; bar = lit(np.maximum(np.minimum(9 - np.abs(y), 3), 0) * (np.minimum(X, w - X) > 4), soft(np.minimum(9 - np.abs(y), np.minimum(X, w - X) - 4)), 'iron', seed=5); bar[..., :3] *= .8
+    for on in (0, 1):
+        H = np.zeros_like(x); R = np.zeros_like(x); gl = np.zeros_like(x)
+        for i in range(20):
+            cx = 12 + i * 24; big = i in (4, 11); d = np.abs(X - cx) + np.abs(y); H = np.maximum(H, np.maximum(0, (15 if big else 9.5) - d) * .8); gl += np.exp(-(np.hypot(X - cx, y) / (15 if big else 11)) ** 2)
+            if big: R = np.maximum(R, bead(np.abs(d - 16), 2.2))
+        L = [bar] + ([glow(x.shape, (240, 104, 30), gl * .55)] if on else []) + [shadow((H > 0).astype(np.float32), 1.5, 0, 1.5, .9), lit(H, mat='coal' if on else 'dark', seed=6, rough=.4), lit(R, mat='gold' if on else 'bronze', seed=7)]
+        save(over(*L), OUT + f'pan-trk{on}.webp', 86)
+@job
+def mut():
+    """карточка мутации: кожа в тонкой раме с шипами по углам, спящая и горящая"""
+    w, h = 220, 150
+    for on in (0, 1):
+        x, y = grid(w, h); q = cut(x, y, w - 14, h - 14, 16); u, v = w / 2 - np.abs(x), h / 2 - np.abs(y); lea = lit(noise(x.shape, 4, 4) * .7, soft(q), 'hide' if on else 'leather', seed=11, rough=.7); lea[..., :3] *= .72 if on else .6
+        if on: lea[..., :3] += np.array([.60, .19, .04]) * (np.exp(-np.maximum(q, 0) / 20) * soft(q - 5) * .75)[..., None]
+        m = 'gold' if on else 'bronze'; b = lit(np.where(q > 0, np.minimum(np.minimum(q, np.maximum(9 - q, 0)), 3.4) * 1.3, 0), soft(np.minimum(q, 9 - q)), 'iron', seed=2); wr = lit(np.where(q > 0, bead(np.abs(q - 8.5), 2.2), 0), mat=m, seed=3)
+        sp = lit(np.maximum.reduce([curve(u, v, [(15, 15), (3, 3)], 6, .6), curve(u, v, [(15, 15), (34, 34)], 5, .5), curve(u, v, bez((14, 18), (22, 30), (18, 40), (12, 44)), 3.4, .8), curve(u, v, bez((18, 14), (30, 22), (40, 18), (44, 12)), 3.4, .8)]), mat=m, seed=6); st = over(lea, fade(shadow(1 - soft(q - 9), 5, 0, 3, .8), soft(q)), b, wr, shadow(sp[..., 3], 2, 0, 1), sp); save(over(shadow(st[..., 3], 2.5, 0, 2, .8), st), OUT + f'pan-mut{on}.webp', 84)
 if __name__ == '__main__':
     import time
     for n in sys.argv[1:] or JOB: t = time.time(); JOB[n](); print(n, round(time.time() - t, 1))
