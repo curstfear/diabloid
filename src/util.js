@@ -1,0 +1,12 @@
+export const TAU = Math.PI * 2;
+export const clamp = (x, a = 0, b = 1) => x < a ? a : x > b ? b : x;
+export const lerp = (a, b, t) => a + (b - a) * t;
+export const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+export const irnd = (a, b) => Math.floor(rnd(a, b + 1));
+export const pick = a => a[Math.floor(Math.random() * a.length)];
+export const chance = p => Math.random() < p;
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const angDiff = (a, b) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return d; };
+export const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+export const wpick = o => { let s = 0; for (const k in o) s += o[k]; let r = Math.random() * s; for (const k in o) if ((r -= o[k]) <= 0) return k; return Object.keys(o)[0]; };
+export const fmt = n => n >= 1e6 ? (n / 1e6).toFixed(1) + 'м' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'т' : String(Math.round(n));

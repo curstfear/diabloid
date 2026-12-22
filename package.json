@@ -1,0 +1,15 @@
+{
+  "name": "diabloid",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "icons": "node tools/build-icons.mjs",
+    "build": "esbuild src/main.js --bundle --minify --format=esm --target=es2021 --outfile=game.js",
+    "dev": "esbuild src/main.js --bundle --format=esm --outfile=game.js --servedir=. --watch"
+  },
+  "devDependencies": {
+    "@iconify-json/game-icons": "^1.2.0",
+    "esbuild": "^0.25.0",
+    "three": "^0.188.0"
+  }
+}
