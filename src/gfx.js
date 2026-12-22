@@ -137,7 +137,7 @@ function makeNoise() {
 const NOISE_FN = `
 uniform sampler2D uNoise; 
 vec4 tri(vec3 p, vec3 n){ vec3 a=abs(n); a/=a.x+a.y+a.z; return texture2D(uNoise,p.zy)*a.x+texture2D(uNoise,p.xz)*a.y+texture2D(uNoise,p.xy)*a.z; }
-vec3 bumpN(vec3 vp, vec3 N, float h, float k){ vec3 sx=dFdx(vp), sy=dFdy(vp); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; float gl=length(g), mx=abs(det)*.75; if(gl>mx) g*=mx/gl; return normalize(abs(det)*N-g); }
+vec3 bumpN(vec3 vp, vec3 N, float h, float k){ vec3 sx=dFdx(vp), sy=dFdy(vp); k*=smoothstep(.12,.6,abs(dot(N,normalize(vp)))); vec3 r1=cross(sy,N), r2=cross(N,sx); float det=dot(sx,r1); vec3 g=sign(det)*(dFdx(h)*r1+dFdy(h)*r2)*k; float gl=length(g), mx=abs(det)*.75; if(gl>mx) g*=mx/gl; return normalize(abs(det)*N-g); }
 float dith(vec2 p){ return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715)))); }`;
 
 export function envMaterial(atlas, opt = {}) {
@@ -154,7 +154,7 @@ export function envMaterial(atlas, opt = {}) {
       .replace('#include <map_fragment>', `
       if(vW.y>.35){ vec3 p=-vViewPosition; if(p.z>uHeroV.z+.9){ float d=length(p.xy/-p.z-uHeroV.xy/-uHeroV.z)*-uHeroV.z; if(smoothstep(1.5,3.1,d)<dith(gl_FragCoord.xy)) discard; } }
       #include <map_fragment>
-      vec3 gn=normalize(cross(dFdx(vW),dFdy(vW))); vec4 n1=tri(vW*.16,gn), n2=tri(vW*.62,gn); gH=n1.r*.5+n2.r*.35+n2.g*.1+n2.b*.15;
+      vec3 gn=normalize(cross(dFdx(vW),dFdy(vW))); vec4 n1=tri(vW*.16,gn), n2=tri(vW*.62,gn); float fw_=1.-smoothstep(.012,.036,length(fwidth(vW))); n2.b=mix(.5,n2.b,fw_); gH=n1.r*.5+n2.r*.35+(n2.g*.1+n2.b*.15)*fw_;
       diffuseColor.rgb*=uWet*mix(.42,1.32,n1.r*.55+n2.r*.45)*mix(.72,1.05,n2.b);
       diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.62,.78,.6),smoothstep(.62,.9,n1.a)*.7);
       diffuseColor.rgb*=mix(.42,1.,smoothstep(-.1,1.5,vW.y));`)
