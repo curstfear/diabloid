@@ -20,9 +20,9 @@ export const TYPES = {
   assassin: { n: 'Тень', m: 'rogue', w: ['dagger'], hp: 1, dmg: 1.5, spd: 4.6, rng: 1.7, ai: 'blink', wind: .45, anim: '1H_Melee_Attack_Stab', xp: 2, sc: 1, tint: 0x4c4658, rim: 0x4a2a80, run: 'Running_A' },
 };
 const BOSS = {
-  warlord: { n: 'Костяной Воевода', m: 'sk_warrior', w: ['axe_2handed'], hp: 74, dmg: 1.9, spd: 3.6, sc: 2.05, eye: [7, 1.4, .2], xp: 26, co: warlord, run: 'Running_C', r: 1.3, walk: 'Walking_A', col: C.fire },
+  warlord: { n: 'Костяной Воевода', m: 'sk_warrior', w: ['axe_2handed'], hp: 64, dmg: 1.55, spd: 3.6, sc: 2.05, eye: [7, 1.4, .2], xp: 26, co: warlord, run: 'Running_C', r: 1.3, walk: 'Walking_A', col: C.fire },
   necro: { n: 'Некромант Вейгар', m: 'sk_mage', w: ['Skeleton_Staff'], hp: 84, dmg: 1.8, spd: 3, sc: 1.95, eye: [.8, 6, 3], xp: 30, co: necro, run: 'Walking_A', r: 1.15, tint: 0xa8c8b8, col: C.necro },
-  inquis: { n: 'Инквизитор Мальрек', m: 'knight', w: ['sword_2handed'], hp: 112, dmg: 2, spd: 4.2, sc: 1.95, xp: 34, co: inquis, run: 'Running_A', r: 1.15, tint: 0x8a7272, rim: 0x8a2408, col: C.fire, head: .6 },
+  inquis: { n: 'Инквизитор Мальрек', m: 'knight', w: ['sword_2handed'], hp: 98, dmg: 1.75, spd: 4.2, sc: 1.95, xp: 34, co: inquis, run: 'Running_A', r: 1.15, tint: 0x8a7272, rim: 0x8a2408, col: C.fire, head: .6 },
 };
 const AFF = { swift: 'Быстрый', vamp: 'Кровопийца', boom: 'Взрывной', frost: 'Ледяной', storm: 'Грозовой', guard: 'Оберегающий', call: 'Призыватель' };
 const AFC = { swift: 0xf3d65b, vamp: 0xd03030, boom: 0xff7a2c, frost: 0x6cc8ff, storm: 0xa9b4ff, guard: 0xe8d8a0, call: 0x54e0a0 };
