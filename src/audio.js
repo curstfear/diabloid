@@ -1,32 +1,94 @@
-// Звук целиком синтезируется на лету — ни одного аудиофайла
-let ac, master, mus, noiseB, rev; const last = {}; export const snd = { on: true, music: true };
+// Звук: записанные спрайты (assets/sfx, сборка tools/build-sfx.py), фон областей и музыка из зацикленных файлов
+import { G } from './state.js';
+export const snd = { on: true, music: true };
+export const mood = { biome: 'grave', heat: 0, boss: false, title: false };
+const SFXV = 1, AMBV = 1, MUSV = .5, DIR = 'assets/';
+let ac, sb, ab, am, mb, mlp, duck, meta, tracks; const bufs = {}, last = {}, lastV = {}, voices = [];
+const vis = () => typeof document === 'undefined' || !document.hidden, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), to = (p, v, tau, t = ac.currentTime) => { p.cancelScheduledValues(t); p.setTargetAtTime(v, t, tau); };
+const node = (g, dst) => { const n = ac.createGain(); n.gain.value = g; n.connect(dst); return n; };
+
 export function initAudio() {
-  if (ac) { if (ac.state !== 'running') ac.resume(); return; } try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { return; }
-  const comp = ac.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 5; comp.connect(ac.destination); master = ac.createGain(); master.gain.value = snd.on ? .75 : 0; master.connect(comp); mus = ac.createGain(); mus.gain.value = snd.music ? .5 : 0; mus.connect(comp);
-  const n = ac.sampleRate * 1.5; noiseB = ac.createBuffer(1, n, ac.sampleRate); const d = noiseB.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
-  const ir = ac.createBuffer(2, ac.sampleRate * 2.4, ac.sampleRate); for (let c = 0; c < 2; c++) { const b = ir.getChannelData(c); for (let i = 0; i < b.length; i++) b[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / b.length, 2.8); } rev = ac.createConvolver(); rev.buffer = ir; const rg = ac.createGain(); rg.gain.value = .32; rev.connect(rg); rg.connect(master); const rm = ac.createGain(); rm.gain.value = .6; rev.connect(rm); rm.connect(mus); music();
+  if (ac) { if (ac.state !== 'running' && vis()) ac.resume()?.catch?.(() => { }); return; }
+  try { ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' }); } catch { return; }
+  const lim = ac.createDynamicsCompressor(); lim.threshold.value = -9; lim.knee.value = 6; lim.ratio.value = 14; lim.attack.value = .002; lim.release.value = .16; lim.connect(ac.destination);
+  sb = node(snd.on ? SFXV : 0, lim); ab = node(snd.on ? AMBV : 0, lim); am = node(1, ab);
+  mb = node(snd.music ? MUSV : 0, lim); duck = node(1, mb); mlp = ac.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 20000; mlp.Q.value = .4; mlp.connect(duck);
+  if (ac.state !== 'running') ac.resume()?.catch?.(() => { }); load(); setInterval(tick, 200);
 }
-export function setSound(on, music_) { snd.on = on; snd.music = music_; if (ac) { master.gain.setTargetAtTime(on ? .75 : 0, ac.currentTime, .05); mus.gain.setTargetAtTime(music_ ? .5 : 0, ac.currentTime, .2); } }
-const R = (a, b) => a + Math.random() * (b - a);
-function tone(t, f0, f1, d, g, type = 'sine', wet = 0) { const o = ac.createOscillator(), a = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + .005); a.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(a); a.connect(master); if (wet) { const w = ac.createGain(); w.gain.value = wet; a.connect(w); w.connect(rev); } o.start(t); o.stop(t + d + .02); }
-function noise(t, d, g, f0, f1, q = 1, type = 'bandpass', wet = 0, att = .004) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = noiseB; s.loop = true; f.type = type; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + d); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + att); a.gain.exponentialRampToValueAtTime(.0008, t + d); s.connect(f); f.connect(a); a.connect(master); if (wet) { const w = ac.createGain(); w.gain.value = wet; a.connect(w); w.connect(rev); } s.start(t, Math.random()); s.stop(t + d + .02); }
-const S = {
-  hit(t, v) { noise(t, .09, .5 * v, R(900, 1500), 300, .8); tone(t, R(150, 200), 60, .1, .5 * v, 'triangle'); }, crit(t, v) { noise(t, .16, .7 * v, 2600, 400, .7); tone(t, 220, 45, .2, .8 * v, 'triangle'); tone(t, R(1500, 1900), 700, .18, .1 * v, 'square', .4); },
-  swing(t, v) { noise(t, .2, .32 * v, R(400, 600), R(1500, 2200), 1.4, 'bandpass', 0, .06); }, shoot(t, v) { noise(t, .1, .4 * v, 2400, 500, 1); tone(t, 520, 130, .1, .3 * v, 'triangle'); }, spark(t, v) { tone(t, R(1300, 1700), 420, .14, .16 * v, 'sawtooth', .3); noise(t, .08, .22 * v, 5200, 2000, 2); },
-  fire(t, v) { noise(t, .5, .55 * v, 380, 1300, .7, 'bandpass', .25, .05); tone(t, 130, 60, .4, .35 * v); }, boom(t, v) { noise(t, .7, .95 * v, 950, 60, .5, 'lowpass', .4); tone(t, 115, 28, .55, .95 * v); }, slam(t, v) { tone(t, 95, 26, .5, v); noise(t, .35, .8 * v, 600, 70, .6, 'lowpass', .35); noise(t + .05, .4, .18 * v, 2600, 700, .8); },
-  ice(t, v) { for (let i = 0; i < 5; i++) tone(t + i * .028, R(1900, 4300), R(1400, 2600), .26, .09 * v, 'triangle', .6); noise(t, .32, .32 * v, 6200, 2200, 1.4, 'bandpass', .3); }, zap(t, v) { for (let i = 0; i < 4; i++) noise(t + i * .035, .07, .5 * v, R(2500, 6500), R(800, 1800), 2); tone(t, 95, 48, .28, .4 * v, 'sawtooth'); },
-  dodge(t, v) { noise(t, .24, .3 * v, 700, 260, 1.1, 'bandpass', 0, .05); }, step(t, v) { noise(t, .05, .07 * v, R(260, 420), 120, 1.4); }, hurt(t, v) { tone(t, 185, 82, .2, .5 * v, 'sawtooth'); noise(t, .13, .5 * v, 650, 180, .8); }, die(t, v) { tone(t, 200, 38, 1.6, .6 * v, 'sawtooth', .6); tone(t, 98, 30, 2, .7 * v, 'sine', .5); }, die2(t, v) { noise(t, .22, .4 * v, 520, 110, .9); tone(t, 150, 52, .32, .3 * v, 'sawtooth'); },
-  bones(t, v) { for (let i = 0; i < 6; i++) { const q = t + i * R(.02, .055); tone(q, R(700, 1500), R(380, 700), .05, .17 * v, 'triangle'); noise(q, .03, .2 * v, R(1600, 3200), 1200, 3); } }, wood(t, v) { for (let i = 0; i < 4; i++) noise(t + i * .03, .09, .5 * v, R(500, 1100), 220, 1.8); tone(t, 170, 70, .13, .4 * v, 'triangle'); }, chest(t, v) { S.wood(t, v); [523, 659, 784, 1047].forEach((f, i) => tone(t + .1 + i * .07, f, f, .5, .12 * v, 'triangle', .6)); },
-  roar(t, v) { const o = ac.createOscillator(), f = ac.createBiquadFilter(), a = ac.createGain(), l = ac.createOscillator(), lg = ac.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(110, t); o.frequency.linearRampToValueAtTime(58, t + 1.1); l.frequency.value = 27; lg.gain.value = 24; l.connect(lg); lg.connect(o.frequency); f.type = 'lowpass'; f.frequency.setValueAtTime(300, t); f.frequency.linearRampToValueAtTime(1300, t + .3); f.frequency.linearRampToValueAtTime(200, t + 1.1); a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(.62 * v, t + .12); a.gain.exponentialRampToValueAtTime(.001, t + 1.2); o.connect(f); f.connect(a); a.connect(master); a.connect(rev); o.start(t); l.start(t); o.stop(t + 1.25); l.stop(t + 1.25); noise(t, 1, .3 * v, 500, 160, .7, 'bandpass', .4, .1); },
-  drop1(t, v) { tone(t, 1180, 1180, .4, .14 * v, 'triangle', .6); }, drop2(t, v) { [880, 1320].forEach((f, i) => tone(t + i * .08, f, f, .7, .17 * v, 'triangle', .8)); }, drop3(t, v) { tone(t, 65, 48, 1.4, .8 * v, 'sine', .6);[392, 587, 784, 1175].forEach((f, i) => tone(t + i * .1, f, f, 1.5, .2 * v, 'triangle', 1)); }, pick(t, v) { tone(t, 700, 1050, .08, .14 * v, 'triangle'); }, orb(t, v) { tone(t, 1400, 2100, .16, .12 * v, 'sine', .6); },
-  level(t, v) { [262, 392, 523, 659, 784].forEach((f, i) => { tone(t + i * .09, f, f, 1.6, .2 * v, 'triangle', .9); tone(t + i * .09, f * 2, f * 2, 1, .06 * v, 'sine', .9); }); }, flask(t, v) { for (let i = 0; i < 4; i++) tone(t + i * .055, R(300, 420) + i * 70, R(500, 620) + i * 90, .08, .16 * v, 'sine'); }, stun(t, v) { tone(t, 880, 220, .7, .3 * v, 'square', .6); tone(t, 80, 30, .6, .8 * v); },
-  no(t, v) { tone(t, 180, 140, .12, .2 * v, 'square'); }, ui(t, v) { tone(t, 420, 380, .045, .13 * v, 'triangle'); noise(t, .03, .1 * v, 2400, 1500, 2); }, equip(t, v) { noise(t, .1, .3 * v, 3200, 1100, 2.4); tone(t, 640, 430, .13, .17 * v, 'triangle', .3); }, craft(t, v) { [740, 988, 1480].forEach((f, i) => tone(t + i * .05, f, f * 1.01, .7, .14 * v, 'sine', .8)); noise(t, .3, .16 * v, 6000, 3000, 2, 'bandpass', .5); }, fuse(t, v) { noise(t, .6, .32 * v, 2800, 7200, 1.6, 'bandpass', 0, .2); }, portal(t, v) { tone(t, 110, 330, 1.4, .3 * v, 'sine', .9); tone(t, 165, 495, 1.4, .18 * v, 'triangle', .9); noise(t, 1.3, .3 * v, 300, 2200, 1, 'bandpass', .6, .5); },
-};
-const GAP = { hit: .035, crit: .05, step: .16, bones: .05, swing: .05, boom: .06, spark: .05, ice: .08, zap: .06, slam: .06, roar: .3, shoot: .04, hurt: .08, wood: .05 };
-export function sfx(n, v = 1) { if (!ac || !snd.on || ac.state !== 'running') return; const t = ac.currentTime; if (last[n] && t - last[n] < (GAP[n] || .02)) return; last[n] = t; try { S[n]?.(t + .001, v * .55); } catch { } }
-// музыка: гул, редкие ноты, удары в бою
-export const mood = { biome: 'grave', heat: 0, boss: false };
-const SC = { grave: [0, 3, 5, 7, 10], crypt: [0, 1, 5, 7, 8], abyss: [0, 1, 4, 6, 7] }, ROOT = { grave: 55, crypt: 49, abyss: 46.25 }; let nx = 0, beat = 0;
-function mnote(t, f, d, g, type, cut = 900) { const o = ac.createOscillator(), o2 = ac.createOscillator(), l = ac.createBiquadFilter(), a = ac.createGain(); o.type = o2.type = type; o.frequency.value = f; o2.frequency.value = f * 1.006; l.type = 'lowpass'; l.frequency.value = cut; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t + d * .35); a.gain.linearRampToValueAtTime(0, t + d); o.connect(l); o2.connect(l); l.connect(a); a.connect(mus); a.connect(rev); o.start(t); o2.start(t); o.stop(t + d + .05); o2.stop(t + d + .05); }
-function drum(t, g, f = 80) { const o = ac.createOscillator(), a = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(34, t + .22); a.gain.setValueAtTime(g, t); a.gain.exponentialRampToValueAtTime(.001, t + .38); o.connect(a); a.connect(mus); a.connect(rev); o.start(t); o.stop(t + .4); }
-function music() { nx = ac.currentTime + .2; setInterval(() => { if (!ac || ac.state !== 'running' || !snd.music || document.hidden) { if (ac) nx = Math.max(nx, ac.currentTime + .1); return; } while (nx < ac.currentTime + .5) { const h = mood.boss ? 1 : mood.heat, st = h > .55 ? .3 : .42, r = ROOT[mood.biome], sc = SC[mood.biome], b = beat++; const deg = [0, 0, 3, 1][(b >> 5) % 4], root = r * Math.pow(2, sc[deg] / 12); if (b % 16 === 0) { mnote(nx, root, st * 18, .3, 'sawtooth', 230 + h * 260); mnote(nx, root * 1.498, st * 18, .13, 'sawtooth', 320 + h * 300); mnote(nx, root * 4, st * 17, .035, 'triangle', 900); } if (h < .4 ? (b % 8 === 4 && Math.random() < .65) : (b % 4 === 2 && Math.random() < .55)) { const n = sc[Math.floor(Math.random() * 5)] + 12 * (2 + (Math.random() < .35 ? 1 : 0)); mnote(nx, r * Math.pow(2, n / 12), st * R(4, 8), .075, 'triangle', 1700); } if (h > .35) { if (b % 8 === 0 || b % 8 === 3 || (h > .7 && b % 8 === 6)) drum(nx, .5 * h, 88); if (h > .7 && b % 4 === 2) drum(nx, .2, 150); if (h > .6 && b % 2 === 0) mnote(nx, root * 2, st * .9, .085, 'sawtooth', 480); } else if (b % 16 === 0) drum(nx, .22, 62); nx += st; } }, 120); }
+export function setSound(on, music) { snd.on = on; snd.music = music; if (ac) { to(sb.gain, on ? SFXV : 0, .05); to(ab.gain, on ? AMBV : 0, .1); to(mb.gain, music ? MUSV : 0, .15); } }
+
+// ---------- загрузка ----------
+const get = async (u, k = 'arrayBuffer') => { const r = await fetch(DIR + u); if (!r.ok) throw r.status; return r[k](); };
+const dec = (c, a) => new Promise((ok, no) => { const p = c.decodeAudioData(a, ok, no); p?.catch?.(() => { }); });
+// музыка и фон хранятся в 32 кГц: на треть меньше памяти телефона
+const lo = async u => { const a = await get(u); let c = ac; try { c = new OfflineAudioContext(2, 1, 32000); return await dec(c, a.slice(0)); } catch { return dec(ac, a); } };
+// декодеры по-разному срезают начало mp3, поэтому сдвиг ищем по щелчку-метке
+const mark = b => { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * .25 | 0); let m = 0, k = 0; for (let i = 0; i < n; i++) { const q = Math.abs(d[i]); if (q > m) { m = q; k = i; } } return k / b.sampleRate - meta.mark; };
+async function load() {
+  get('music/music.json', 'json').then(j => tracks = j).catch(() => tracks = {});
+  try { meta = await get('sfx/sfx.json', 'json'); } catch { return; }
+  for (const f of [...new Set(Object.values(meta.sfx).map(s => s.f))]) try { const b = await dec(ac, await get(`sfx/${f}.mp3`)); bufs[f] = { b, off: mark(b) }; } catch { }
+}
+
+// ---------- эффекты ----------
+// GAP: реже этого один звук не повторяется; MAXV: сколько копий звучит сразу; FIX: без случайной высоты
+const GAP = { hit: .04, crit: .06, step: .16, stepg: .16, swing: .06, boom: .07, ice: .09, zap: .08, slam: .07, roar: .4, roarBoss: .6, cry: .4, hurt: .09, hurtv: 1.6, wake: 9, hitfire: .12, hitcold: .12, hitlight: .12, spark: .06, bones: .05, orb: .06, portal: .5, summon: .5 };
+const MAXV = { hit: 4, crit: 3, bones: 4, boom: 4, slam: 4, step: 2, stepg: 2, roar: 2, spark: 4, wake: 1, ui: 2, swing: 3, orb: 3, drop2: 3 }, FIX = { drop3: 1, level: 1, bell: 1, die: 1, bossDie: 1, heart: 1 }, DUCK = { roarBoss: .5, level: .45, drop3: .35, bell: .4, die: .3, bossDie: .4, cry: .7, roar: .75 };
+const ALL = 26;
+export function sfx(n, v = 1, x, z) {
+  if (!ac || !snd.on || !meta || ac.state !== 'running') return; if (n === 'step' && mood.biome === 'grave' && meta.sfx.stepg) n = 'stepg';
+  const d = meta.sfx[n], s = d && bufs[d.f]; if (!s) return; const t = ac.currentTime; if (last[n] !== undefined && t - last[n] < (GAP[n] ?? .03)) return;
+  let g = v, pan = 0; if (x !== undefined && G.P) { const dx = x - G.P.x, dz = z - G.P.z, r = Math.hypot(dx, dz); if (r > 34) return; const q = Math.max(0, r - 5) / 10; g /= 1 + q * q; pan = clamp((dx - dz) * .7071 / 13, -1, 1) * .75; } if (g < .02) return;
+  last[n] = t; for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1);
+  const same = voices.filter(o => o.n === n); if (same.length >= (MAXV[n] || 3)) drop(same[0], t); else if (voices.length >= ALL) { let w = voices[0]; for (const o of voices) if (o.g < w.g) w = o; if (w.g > g) return; drop(w, t); }
+  let k = Math.random() * d.v.length | 0; if (d.v.length > 1 && k === lastV[n]) k = (k + 1) % d.v.length; lastV[n] = k; const [at, len] = d.v[k], rate = FIX[n] ? 1 : .94 + Math.random() * .12;
+  try {
+    const o = ac.createBufferSource(), a = ac.createGain(); o.buffer = s.b; o.playbackRate.value = rate; a.gain.value = g; o.connect(a); if (pan && ac.createStereoPanner) { const p = ac.createStereoPanner(); p.pan.value = pan; a.connect(p); p.connect(sb); } else a.connect(sb);
+    o.start(t, Math.max(0, at + s.off), len + .02); voices.push({ n, o, a, g, end: t + len / rate + .02 }); o.onended = () => a.disconnect();
+    if (DUCK[n] && g > .4) { const p = duck.gain; p.cancelScheduledValues(t); p.setTargetAtTime(DUCK[n], t, .06); p.setTargetAtTime(1, t + len * .5, .55); }
+  } catch { }
+}
+function drop(v, t) { voices.splice(voices.indexOf(v), 1); try { v.a.gain.setTargetAtTime(0, t, .012); v.o.stop(t + .06); } catch { } }
+
+// ---------- фон области ----------
+let amb = null, ambK = null;
+function ambience() {
+  const k = snd.on && meta?.amb[mood.biome] ? mood.biome : null; if (k === ambK) return; ambK = k; const old = amb; amb = null; if (old) { to(old.g.gain, 0, .5); old.o.stop(ac.currentTime + 2.5); } if (!k) return;
+  lo(`sfx/amb_${k}.mp3`).then(b => { if (ambK !== k) return; const [s, len] = meta.amb[k], off = mark(b), o = ac.createBufferSource(), g = node(0, am); o.buffer = b; o.loop = true; o.loopStart = s + off; o.loopEnd = s + off + len; o.connect(g); o.start(0, s + off + Math.random() * len); to(g.gain, 1, 1.2); o.onended = () => g.disconnect(); amb = { o, g }; }).catch(() => { });
+}
+
+// ---------- музыка ----------
+// колода = основа области и боевой слой с общей точкой отсчёта; следующая копия файла ложится ровно через loop секунд поверх хвоста
+let deck = null, want = null, fetchId = 0, pre = null; const FADE = 2.5;
+function layer(dk, key, buf, gain) { const T = tracks[key]; return { key, buf, loop: T.loop, g: node(gain, dk.g), v: T.gain ?? 1, i: Math.max(0, Math.floor((ac.currentTime - dk.t0) / T.loop)), src: new Set() }; }
+function plan(dk) {
+  const now = ac.currentTime; for (const l of dk.lay) for (; ;) {
+    const t = dk.t0 + l.i * l.loop; if (t > now + 1.2) break; const late = Math.max(0, now + .03 - t); l.i++; if (late >= l.buf.duration - .05) continue;
+    const o = ac.createBufferSource(); o.buffer = l.buf; const e = ac.createGain(); if (late) { e.gain.setValueAtTime(0, t + late); e.gain.linearRampToValueAtTime(1, t + late + .05); } o.connect(e); e.connect(l.g); o.start(t + late, late); l.src.add(o); o.onended = () => { l.src.delete(o); e.disconnect(); };
+  }
+}
+function retire(dk, f = FADE) { const t = ac.currentTime, p = dk.g.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + f); setTimeout(() => { for (const l of dk.lay) { l.src.forEach(o => { try { o.stop(); } catch { } }); l.buf = null; } dk.lay = []; dk.g.disconnect(); }, f * 1000 + 200); }
+async function change(k) {
+  want = k; const id = ++fetchId; if (!k) { if (deck) retire(deck, 1); deck = null; return; } let b; try { b = await lo('music/' + tracks[k].file); } catch { if (id === fetchId && deck) { retire(deck); deck = null; } return; } if (id !== fetchId) return;
+  const old = deck, t = ac.currentTime, dk = deck = { key: k, t0: t + .08, g: node(0, mlp), lay: [] }; dk.lay.push(layer(dk, k, b, tracks[k].gain ?? 1)); const p = dk.g.gain; p.setValueAtTime(0, t); p.linearRampToValueAtTime(1, t + (old ? FADE : 1.6)); if (old) retire(old); plan(dk);
+  const f = k + '_fight'; if (!tracks[f]) return; try { b = await lo('music/' + tracks[f].file); } catch { return; } if (deck !== dk) return; dk.fight = layer(dk, f, b, 0); dk.lay.push(dk.fight); plan(dk);
+}
+
+// ---------- раз в 200 мс: что должно играть, слои, сердцебиение ----------
+let beat = 0, lp = 0, hot = -1;
+function tick() {
+  if (!ac || ac.state !== 'running' || !vis()) return; const t = ac.currentTime; ambience();
+  if (tracks) {
+    const k = !snd.music ? null : mood.title && tracks.title ? 'title' : mood.boss && tracks.boss ? 'boss' : tracks[mood.biome] ? mood.biome : null; if (k !== want) change(k); if (deck) plan(deck);
+    if (snd.music && G.zone?.boss && tracks.boss && pre !== G.lvl && deck && !mood.boss) { pre = G.lvl; fetch(DIR + 'music/' + tracks.boss.file).then(r => r.arrayBuffer()).catch(() => { }); } // бой с боссом начнётся без задержки
+    if (deck?.fight) { const h = clamp((mood.heat - .22) / .4), q = h * h * (3 - 2 * h); if (Math.abs(q - hot) > .01 || deck.fight.hot === undefined) { to(deck.fight.g.gain, q * deck.fight.v, q > hot || deck.fight.hot === undefined ? .5 : 1.7); hot = q; deck.fight.hot = 1; } }
+  }
+  const m = G.mode === 'pause' ? 750 : G.mode === 'dead' ? 1100 : 20000; if (m !== lp) { lp = m; to(mlp.frequency, m, m > 9e3 ? .35 : .18); to(am.gain, m > 9e3 ? 1 : .5, .3); }
+  const P = G.P, h = P && G.mode === 'play' && !P.dead ? P.hp / P.S.life : 1; if (h < .3 && h > 0 && t > beat) { beat = t + .72 + h * 1.3; sfx('heart', .75 + (.3 - h) * 1.2); }
+}
+
+if (typeof document !== 'undefined') {
+  for (const e of ['pointerup', 'touchend', 'keydown']) document.addEventListener(e, () => initAudio(), { capture: true, passive: true });
+  document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume()?.catch?.(() => { }); });
+}
+export const audioDebug = () => ({ ac, sb, mb, ab, am, bufs, meta, tracks, deck, want, voices, amb, ambK, mlp, duck });
