@@ -2,15 +2,16 @@
 import * as THREE from 'three';
 import { A, propMat } from './assets.js';
 import { fx } from './fx.js';
-import { gfx, groundMaterial, T } from './gfx.js';
+import { gfx, amb, groundMaterial, T } from './gfx.js';
 import { rnd, irnd, pick, chance, shuffle, wpick, TAU, clamp } from './util.js';
 
 export const CELL = 4, N = 46, SUB = 2, M = N * 2;
 export const BIOMES = {
   grave: { ground: 'grave', out: true, gore: .5, sun: 0x9fc0ea, sunI: 1.5, hemi: [0x7f9cc0, 0x1c1a16, .62], hero: [0xffc48a, 30], fog: 0x0b1218, fogD: .014, torch: 0xffa040, wall: [1, 1, 1], ember: [0, 0, 0], sh: [.8, .98, 1.16], li: [1.06, 1.01, .93], mist: [.36, .48, .58, .15], expo: 1.3 },
-  crypt: { ground: 'crypt', sun: 0x8fb5a8, sunI: .55, hemi: [0x6d8a8c, 0x171310, .5], hero: [0xffbe80, 38], fog: 0x040707, fogD: .012, torch: 0xff8a30, wall: [.95, 1, .97], ember: [0, 0, 0], sh: [.82, 1.02, 1.04], li: [1.08, 1, .9], mist: [.3, .42, .38, .1], expo: 1.35 },
-  abyss: { ground: 'abyss', sun: 0xff9a78, sunI: .6, hemi: [0x8a5a58, 0x401008, .55], hero: [0xffd0a8, 34], fog: 0x120504, fogD: .013, torch: 0xff5a1c, wall: [.72, .6, .6], ember: [.09, .014, .003], sh: [1.06, .9, .95], li: [1.08, .98, .88], mist: [.5, .16, .08, .13], expo: 1.25 },
+  crypt: { ground: 'crypt', sun: 0x8fb5a8, shaft: 0x8a9aa0, sunI: .55, hemi: [0x6d8a8c, 0x171310, .5], hero: [0xffbe80, 38], fog: 0x040707, fogD: .012, torch: 0xff8a30, wall: [.95, 1, .97], ember: [0, 0, 0], sh: [.82, 1.02, 1.04], li: [1.08, 1, .9], mist: [.3, .42, .38, .1], expo: 1.35 },
+  abyss: { ground: 'abyss', sun: 0xc4b4c4, shaft: 0xa04a2c, sunI: .75, hemi: [0x5c6076, 0x451408, .5], hero: [0xffd0a8, 34], fog: 0x120504, fogD: .013, torch: 0xff5a1c, wall: [.74, .68, .68], ember: [.06, .01, .003], sh: [1.06, .9, .95], li: [1.08, .98, .88], mist: [.5, .16, .08, .13], expo: 1.25 },
 };
+const AOS = N * 6;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
 
 export class Level {
@@ -21,7 +22,7 @@ export class Level {
     if (opt.title) this.genTitle(); else if (opt.boss) this.genBoss(); else this.gen();
     this.start = this.rooms[0]; this.exit = this.rooms[this.exitI];
     this.buildGround(); this.b.out ? this.decorOut() : this.decorIn(); for (const r of this.rooms) this.furnish(r);
-    this.buildSubs(); this.applyMood(); this.buildStains(); this.buildFlames(); this.buildMist(); gfx.scene.add(this.group);
+    this.buildSubs(); this.applyMood(); this.buildStains(); this.buildAO(); this.buildShafts(); this.buildFlames(); this.buildMist(); gfx.scene.add(this.group);
   }
   wx(i) { return (i - N / 2) * CELL + CELL / 2; } ci(x) { return Math.floor(x / CELL + N / 2); }
   at(i, j) { return i >= 0 && j >= 0 && i < N && j < N ? this.g[j * N + i] : 0; }
@@ -60,7 +61,7 @@ export class Level {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let near = false; for (let b = -pad; b <= pad && !near; b++) for (let a = -pad; a <= pad; a++) if (this.at(i + a, j + b)) { near = true; break; } if (!near) continue;
       const x = this.wx(i) - 2, z = this.wx(j) - 2; for (const [a, b] of [[0, 0], [4, 0], [0, 4], [4, 4]]) { P.push(x + a, 0, z + b); U.push((x + a) / gs, -(z + b) / gs); } I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    this.ground = new THREE.Mesh(g, groundMaterial(this.b.ground)); this.ground.receiveShadow = true; this.group.add(this.ground);
+    this.ground = new THREE.Mesh(g, groundMaterial(this.b.ground, this.aoTex = new THREE.DataTexture(new Uint8Array(AOS * AOS).fill(255), AOS, AOS, THREE.RedFormat), N * CELL)); this.ground.receiveShadow = true; this.group.add(this.ground);
   }
   edges(fn) { for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) if (this.at(i, j)) { const x = this.wx(i), z = this.wx(j); if (!this.at(i, j - 1)) fn(x, z - 2, 0, 0, 1, true, i, j); if (!this.at(i - 1, j)) fn(x - 2, z, Math.PI / 2, 1, 0, true, i, j); if (!this.at(i, j + 1)) fn(x, z + 2, Math.PI, 0, -1, false, i, j); if (!this.at(i + 1, j)) fn(x + 2, z, -Math.PI / 2, -1, 0, false, i, j); } }
   decorIn() {
@@ -96,6 +97,20 @@ export class Level {
     else if (t === 't_cage') this.put(pick(this.dead), ...at(0, 0), rnd(TAU), .62, .12); else if (t === 't_guillotine') { this.put('c_head', ...at(.2, 1.5), rnd(TAU), 1); this.put('c_corpse_B', ...at(0, -2), rot + Math.PI / 2, .9); }
     else if (chance(.7)) { this.put(pick(['c_arm', 'c_leg', 'c_hand', 'c_guts']), ...at(rnd(-1, 1), rnd(.8, 1.4)), rnd(TAU), 1); this.put(pick(['c_heart', 'c_guts', 'c_head']), ...at(rnd(-1, 1), rnd(.8, 1.4)), rnd(TAU), 1); }
   }
+  buildAO() { // мягкая тень на полу у стен и под предметами
+    const t = this.aoTex, D = t.image.data, k = CELL / 6, L = N * CELL / 2; for (let j = 0; j < AOS; j++) for (let i = 0; i < AOS; i++) { const x = (i + .5) * k - L, z = (j + .5) * k - L, ci = this.ci(x), cj = this.ci(z); if (this.b.out) continue; let v = 1; if (!this.at(ci, cj)) v = .12; else for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b || this.at(ci + a, cj + b)) continue; const cx = this.wx(ci + a), cz = this.wx(cj + b), d = Math.hypot(Math.max(0, Math.abs(x - cx) - 2), Math.max(0, Math.abs(z - cz) - 2)); v = Math.min(v, 1 - .8 * Math.exp(-Math.max(0, d - .35) / .75)); } D[j * AOS + i] = v * 255; }
+    const seen = new Set(); for (const a of this.solids.values()) for (const s of a) { if (seen.has(s) || s.r < 0) continue; seen.add(s); const R = s.r + 1.3; for (let j = Math.floor((s.z - R + L) / k); j <= (s.z + R + L) / k; j++) for (let i = Math.floor((s.x - R + L) / k); i <= (s.x + R + L) / k; i++) { if (i < 0 || j < 0 || i >= AOS || j >= AOS) continue; const d = Math.hypot((i + .5) * k - L - s.x, (j + .5) * k - L - s.z); D[j * AOS + i] *= 1 - .6 * Math.exp(-Math.max(0, d - s.r * .75) / .5); } }
+    t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true;
+  }
+  buildShafts() { // столбы лунного света с пылью; камера всегда смотрит с одной стороны, поэтому хватает плоскостей
+    const P = [], U = [], I = [], up = [-2.6, 6.5, 1.1], q = Math.SQRT1_2; let n = 0; for (const r of this.rooms) { const m = r.kind === 'boss' ? 4 : r.w * r.h > 24 ? 2 : 1; for (let i = 0; i < m; i++) { if (chance(this.b.out ? .5 : .3)) continue; const x = r.wx + rnd(-r.w, r.w) * 1.2, z = r.wz + rnd(-r.h, r.h) * 1.2, w = rnd(1.1, 2.3), o = rnd(9); if (!this.floorAt(x, z)) continue;
+      for (const [s, v] of [[-1, 0], [1, 0], [-1, 1], [1, 1]]) { const k = v ? .7 : 1; P.push(x + s * w * q * k + up[0] * v, .06 + up[1] * v, z - s * w * q * k + up[2] * v); U.push(s, v, o); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4;
+      for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { P.push(x + a * w * 1.35, .055, z + b * w * 1.35); U.push(a, b + 10, o); } I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2); n += 4; } } if (!n) return;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('u', new THREE.Float32BufferAttribute(U, 3)); g.setIndex(I); const c = new THREE.Color(this.b.shaft ?? this.b.sun);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { n: gfx.noise, t: gfx.time, c: { value: c } }, vertexShader: 'attribute vec3 u; varying vec3 v; void main(){ v=u; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }', fragmentShader: `uniform sampler2D n; uniform float t; uniform vec3 c; varying vec3 v; void main(){ float a;
+      if(v.y>5.){ vec2 p=vec2(v.x,v.y-10.); float r=length(p); a=smoothstep(1.,.15,r+(texture2D(n,p*.2+v.z).r-.5)*.5)*smoothstep(1.,.8,r)*.085; }
+      else { float s=texture2D(n,vec2(v.x*.16+v.z,v.z+t*.006)).r, d=texture2D(n,vec2(v.x*.5+v.z+t*.01,v.y*1.2-t*.012)).b; a=smoothstep(1.,.25,abs(v.x))*smoothstep(1.,.55,v.y)*smoothstep(-.02,.18,v.y)*(.35+s)*.15; a+=smoothstep(.78,.86,d)*a*3.; }
+      gl_FragColor=vec4(c*a,1.); }` })); m.frustumCulled = false; m.renderOrder = 4; m.userData.hi = 1; m.visible = gfx.tier > 0; this.group.add(m); }
   buildStains() { const n = this.stains.length; if (!n) return; const g = fx.decals.geometry.clone(), c = new Float32Array(n * 4), im = new THREE.InstancedMesh(g, fx.dm, n); this.stains.forEach(([x, z, s, a], i) => { c.set([.075, .005, .004, a], i * 4); im.setMatrixAt(i, _m.compose(_p.set(x, .012 + i * .00006, z), _q.setFromEuler(_e.set(0, rnd(TAU), 0)), _s.set(s, 1, s))); }); g.setAttribute('dc', new THREE.InstancedBufferAttribute(c, 4)); im.frustumCulled = false; im.userData.own = g; this.group.add(im); }
   grave(x, z, r) { this.put(pick(['h_grave_A', 'h_grave_B', 'h_gravestone', 'h_gravemarker_A', 'h_gravemarker_B', 'h_grave_A_destroyed', 'h_plaque']), x, z, r, rnd(.9, 1.15)); }
   breakable(type, x, z, sc = 1) { const r = { barrel_large: .85, box_large: .8, crates_stacked: 1.05, chest: .9, chest_gold: 1 }[type] || .5; const it = this.put(type, x, z, type.startsWith('chest') ? Math.PI / 4 : rnd(TAU), sc, 0, r); if (it) { it.r = r; it.chest = type.startsWith('chest'); it.gold = type === 'chest_gold'; this.breaks.push(it); } return it; }
@@ -135,7 +150,7 @@ export class Level {
     if (this.lt <= 0) { this.lt = .25; for (const l of this.lights) l.d = (l.x - hx) ** 2 + (l.z - hz) ** 2; const best = this.lights.filter(l => l.d < 420).sort((a, b) => a.d - b.d).slice(0, pool.length); const used = new Set(pool.map(p => p.userData.src)); for (const p of pool) if (p.userData.src && !best.includes(p.userData.src)) p.userData.out = true; for (const b of best) if (!used.has(b)) { const f = pool.find(p => !p.userData.src); if (f) { f.userData.src = b; f.userData.out = false; f.userData.k = 0; f.position.set(b.x, b.y, b.z); f.color.copy(b.color); } } }
     for (const p of pool) { const u = p.userData; if (!u.src) { p.intensity = 0; continue; } u.k = clamp((u.k || 0) + (u.out ? -dt * 4 : dt * 3)); if (u.out && u.k <= 0) { u.src = null; u.out = false; p.intensity = 0; continue; } const s = u.src; p.intensity = 34 * s.int * u.k * (.82 + .12 * Math.sin(t * 11 + s.ph) + .1 * Math.sin(t * 23.7 + s.ph * 3)); }
   }
-  applyMood() { const b = this.b; gfx.sun.color.set(b.sun); gfx.sun.intensity = b.sunI * 1.6; gfx.hemi.color.set(b.hemi[0]); gfx.hemi.groundColor.set(b.hemi[1]); gfx.hemi.intensity = b.hemi[2] * 1.5; gfx.heroLight.color.set(b.hero[0]); gfx.heroI = b.hero[1]; gfx.scene.fog = new THREE.FogExp2(b.fog, b.fogD); gfx.scene.background.set(b.fog); (gfx.gore ||= { value: 1 }).value = b.gore ?? 1; gfx.wallTint ||= { value: new THREE.Color() }; gfx.wallTint.value.setRGB(...b.wall); gfx.ember ||= { value: new THREE.Color() }; gfx.ember.value.setRGB(...b.ember); const u = gfx.final.uniforms; u.shadowTint.value.setRGB(...b.sh); u.lightTint.value.setRGB(...b.li); u.expo.value = b.expo; for (const p of gfx.torchLights) { p.userData.src = null; p.intensity = 0; } }
+  applyMood() { const b = this.b; gfx.sun.color.set(b.sun); gfx.sun.intensity = b.sunI * 1.6; gfx.hemi.color.set(b.hemi[0]); gfx.hemi.groundColor.set(b.hemi[1]); gfx.hemi.intensity = b.hemi[2] * 1.5; gfx.heroLight.color.set(b.hero[0]); gfx.heroI = b.hero[1]; gfx.scene.fog = new THREE.FogExp2(b.fog, b.fogD); gfx.scene.background.set(b.fog); amb.uAmS.value.set(b.hemi[0]).multiplyScalar(b.hemi[2] * .8); amb.uAmG.value.set(b.torch).multiplyScalar(.16); (gfx.gore ||= { value: 1 }).value = b.gore ?? 1; gfx.wallTint ||= { value: new THREE.Color() }; gfx.wallTint.value.setRGB(...b.wall); gfx.ember ||= { value: new THREE.Color() }; gfx.ember.value.setRGB(...b.ember); const u = gfx.final.uniforms; u.shadowTint.value.setRGB(...b.sh); u.lightTint.value.setRGB(...b.li); u.expo.value = b.expo; for (const p of gfx.torchLights) { p.userData.src = null; p.intensity = 0; } }
   buildFlames() {
     const n = this.flames.length; if (!n) return; const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 2); this.flames.forEach((f, i) => { P.set([f.x, f.y, f.z], i * 3); C.set(f.color.toArray(), i * 3); S.set([f.size, rnd(20)], i * 2); });
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('s', new THREE.BufferAttribute(S, 2));
@@ -166,5 +181,5 @@ export class Level {
   updateFlow(x, z) { const s = this.si(z) * M + this.si(x); if (s === this.fs && !this.flowDirty) return; this.fs = s; this.flowDirty = false; const F = this.flow, Q = this.queue, B = this.subBlock; F.fill(65535); let h = 0, t = 0; F[s] = 0; Q[t++] = s; while (h < t) { const c = Q[h++], d = F[c] + 1; if (d > 34) break; for (const o of [1, -1, M, -M]) { const k = c + o; if (F[k] === 65535 && !B[k]) { F[k] = d; Q[t++] = k; } } } }
   steer(x, z, out) { const i = this.si(x), j = this.si(z), F = this.flow; let best = F[j * M + i], bi = 0, bj = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const v = F[(j + b) * M + i + a]; if (a && b && (F[j * M + i + a] === 65535 || F[(j + b) * M + i] === 65535)) continue; if (v < best) { best = v; bi = a; bj = b; } } if (!bi && !bj) { out.x = out.z = 0; return false; } const tx = (i + bi - N) * SUB + 1 - x, tz = (j + bj - N) * SUB + 1 - z, d = Math.hypot(tx, tz) || 1; out.x = tx / d; out.z = tz / d; return true; }
   randomIn(r, m = 1.4, tries = 30) { const hw = r.w * 2 - 1.5, hh = r.h * 2 - 1.5; for (let i = 0; i < tries; i++) { const x = r.wx + rnd(-hw, hw), z = r.wz + rnd(-hh, hh); if (this.floorAt(x, z) && !this.hitSolid(x, z, m) && this.reach?.[this.si(z) * M + this.si(x)] !== 0) return { x, z }; } return { x: r.wx, z: r.wz }; }
-  dispose() { gfx.scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.userData.own?.dispose(); } else if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } }); }
+  dispose() { gfx.scene.remove(this.group); this.aoTex.dispose(); this.group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.userData.own?.dispose(); } else if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } }); }
 }

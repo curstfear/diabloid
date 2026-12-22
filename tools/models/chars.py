@@ -3,25 +3,31 @@ from rig import *
 W0="a/greatsword-warriorwith-sword-rigged/Greatsword Warrior Rigged/Greatsword Warrior Rigged/Albedo Maps/Warrior_Albedo.png";Z='a/male-city-zombie-ready-for-use-in-game-engines/Male City Zombie/InfectedCityMan_';HM='a/horror-monster-0/horror_monster_fbx/Monster_';SB='a/3d-dungeon-debris-skull-and-bones/dungeon_debris_-_skull_and_bones_2/dungeon_debris_-_skull_and_bones_2/'
 I=lambda p:Image.open(p).convert('RGB')
 AT=Atlas(2048)
-def tex(k,p,s,n=None,c=1,ao=None,h=None,dx=False,**g):
+RM=lambda *a,**k:(lambda im:rmap(im,*a,**k))
+def arm(p,o=0): # карта ORM/ARM: зелёный = шероховатость, синий = металл
+    a=np.asarray(I(p),float)/255;return enc(np.clip(a[...,1]+o,.2,1),a[...,2])
+def tex(k,p,s,n=None,c=1,ao=None,h=None,dx=False,rm=.85,**g):
     im=I(p);im=im.resize((min(1024,im.width),min(1024,im.height)),Image.LANCZOS)
     if ao: im=mul(im,I(ao))
-    if n: im=cavity(im,I(n),c,dx)
-    AT.add(k,grade(im,**g),s,h)
+    nr=None
+    if n:
+        nr=I(n);im=cavity(im,nr,c*.7,dx)
+        if dx: a=np.asarray(nr).copy();a[...,1]=255-a[...,1];nr=Image.fromarray(a)
+    im=grade(im,**g);AT.add(k,im,s,h,nr=nr,rm=rm(im) if callable(rm) else rm)
 def dull(p):
     a=np.asarray(I(p),float)/255;l=a.max(2,keepdims=True);b=a*np.minimum(1,.42/np.maximum(l,1e-3))**.75;return Image.fromarray((b*255).astype('uint8'))
-dull(W0).save('b/war.png');tex('warrior','b/war.png',512,sat=.42,gam=1.05,gain=.95)
-tex('ranger','b/ranger.png',512,sat=.35,gam=1.15,gain=.85,tint=(1.05,.95,.85))
-tex('monk','b/monk.png',512,'b/monk_n.png',ao='b/monk_ao.png',sat=.3,gam=1.15,gain=.72,tint=(.98,.92,1.04))
-tex('horror',HM+'baseMap.png',512,HM+'normal.png',sat=.95,gain=1.05,gam=1.05)
+dull(W0).save('b/war.png');tex('warrior','b/war.png',512,rm=RM(.88,.3,.30,.42),sat=.42,gam=1.05,gain=.95)
+tex('ranger','b/ranger.png',512,rm=RM(.86,.35),sat=.35,gam=1.15,gain=.85,tint=(1.05,.95,.85))
+tex('monk','b/monk.png',512,'b/monk_n.png',rm=.96,ao='b/monk_ao.png',sat=.3,gam=1.15,gain=.72,tint=(.98,.92,1.04))
+tex('horror',HM+'baseMap.png',512,HM+'normal.png',rm=RM(.5,.3),sat=.95,gain=1.05,gam=1.05)
 tex('outfit',Z+'City_Man_Infected_Outfit1_BaseColor.png',256,Z+'City_Man_Infected_Outfit1_Normal.png',sat=.7,gain=.8)
-tex('flayed',Z+'City_Infected_Man_Body1_BaseColor.png',512,Z+'City_Infected_Man_Body1_Normal.png',sat=.95,gain=1.0)
-tex('zombie','a/mobile-ready-zombie/Zombie/Zombie.png',512,sat=.8,gain=.95,tint=(1.02,1,.9))
-tex('creep','a/3d-horror-game-monster/Poses/Poses/UnityTexture/test_StingrayPBS1SG_AlbedoTransparency.png',512,'a/3d-horror-game-monster/Poses/Poses/UnityTexture/test_StingrayPBS1SG_Normal.png',sat=.95)
-tex('bone',SB+'textures_2/bone_1_001_d.png',256,SB+'textures_2/bone_1_001_n.png',sat=1,gam=1.2,gain=.95,tint=(1,.9,.72))
-tex('skull',SB+'textures_1/skull_1_001_d.png',256,SB+'textures_1/skull_1_001_n.png',gam=1.2,gain=.95,tint=(1,.9,.72))
-tex('monkh','b/monkh.png',256,sat=.6,gam=1.25,gain=.55);tex('hair','b/hair.png',128,sat=.4,gain=.5);tex('skin','b/skin.png',256,sat=.6,gain=.8)
-tex('bucket','a/bucket-helmet/Bucket Helmet/Bucket Helmet.png',256,sat=.6,gam=1.2,gain=.62,tint=(1,.93,.85))
+tex('flayed',Z+'City_Infected_Man_Body1_BaseColor.png',512,Z+'City_Infected_Man_Body1_Normal.png',rm=RM(.48,.3),sat=.95,gain=1.0)
+tex('zombie','a/mobile-ready-zombie/Zombie/Zombie.png',512,rm=RM(.72,.35),sat=.8,gain=.95,tint=(1.02,1,.9))
+tex('creep','a/3d-horror-game-monster/Poses/Poses/UnityTexture/test_StingrayPBS1SG_AlbedoTransparency.png',512,'a/3d-horror-game-monster/Poses/Poses/UnityTexture/test_StingrayPBS1SG_Normal.png',rm=RM(.42,.3),sat=.95)
+tex('bone',SB+'textures_2/bone_1_001_d.png',256,SB+'textures_2/bone_1_001_n.png',rm=RM(.74,.3),sat=1,gam=1.2,gain=.95,tint=(1,.9,.72))
+tex('skull',SB+'textures_1/skull_1_001_d.png',256,SB+'textures_1/skull_1_001_n.png',rm=RM(.7,.3),gam=1.2,gain=.95,tint=(1,.9,.72))
+tex('monkh','b/monkh.png',256,rm=.7,sat=.6,gam=1.25,gain=.55);tex('hair','b/hair.png',128,sat=.4,gain=.5);tex('skin','b/skin.png',256,sat=.6,gain=.8)
+tex('bucket','a/bucket-helmet/Bucket Helmet/Bucket Helmet.png',256,rm=RM(.6,.3,2.,.5),sat=.6,gam=1.2,gain=.62,tint=(1,.93,.85))
 # рваная ткань и ржавое железо: процедурно
 rng=np.random.default_rng(5)
 def noise(S,o=5):
@@ -31,10 +37,10 @@ def noise(S,o=5):
 def cloth(c,blood=.5):
     S=256;n=noise(S);w=.85+.15*np.sin(np.arange(S)*1.9)[None]*np.sin(np.arange(S)*1.7)[:,None];fold=.75+.25*np.sin(np.arange(S)/S*19+n[:,0:1]*4)[None][0].reshape(S,-1).mean() if 0 else .8+.2*np.sin(np.linspace(0,22,S)+n*3)
     a=np.array(c)[None,None]*(.45+.8*n*w*fold)[...,None];m=np.clip((noise(S)-.62)*6,0,1)[...,None]*blood;return Image.fromarray((np.clip(a*(1-m)+np.array([.22,.015,.01])*m,0,1)*255).astype('uint8'))
-AT.add('rag',cloth([.23,.17,.12]),128);AT.add('ragr',cloth([.27,.05,.04],.8),128);AT.add('ragk',cloth([.09,.085,.1],.3),128)
+AT.add('rag',cloth([.23,.17,.12]),128,rm=.97);AT.add('ragr',cloth([.27,.05,.04],.8),128);AT.add('ragk',cloth([.09,.085,.1],.3),128)
 def iron(c=(.33,.31,.29)):
     S=256;n=noise(S,6);r=np.clip((noise(S,5)-.5)*5,0,1)[...,None];a=np.array(c)*(.55+.8*n)[...,None];return Image.fromarray((np.clip(a*(1-r*.7)+np.array([.26,.12,.05])*r*.7*(.6+n[...,None]*.6),0,1)*255).astype('uint8'))
-AT.add('iron',iron(),128)
+q=iron();AT.add('iron',q,128,rm=rmap(q,.8,.2,.45,.5))
 # ---------- сборка частей ----------
 class Char:
     def __init__(s): s.P=[];s.N=[];s.U=[];s.T=[];s.W=[];s.n=0
@@ -176,5 +182,5 @@ if __name__=='__main__':
         ib=[]
         for b in BN: M=B[b].copy();M[:3,3]*=K;ib.append(np.linalg.inv(M).T)
         G.j['skins'].append(dict(joints=[ids[b] for b in BN],inverseBindMatrices=G.acc(np.array(ib,'<f4').reshape(-1,16),'MAT4',5126)))
-        m=G.node(name=n+'_m',mesh=G.mesh(P*K,N,U,T,ix,w),skin=len(G.j['skins'])-1);rn.append(G.node(name='CHAR_'+n,children=[ids['root'],m]));print(n,'трис',len(T),'верш',len(P),'рост',round(float(P[:,1].max()),2),'таз',round(float(B['hips'][1,3]),2))
+        m=G.node(name=n+'_m',mesh=G.mesh(P*K,N,U,T,ix,w,A=bake_ao(P*K,N,T,ground=False,dist=.75)),skin=len(G.j['skins'])-1);rn.append(G.node(name='CHAR_'+n,children=[ids['root'],m]));print(n,'трис',len(T),'верш',len(P),'рост',round(float(P[:,1].max()),2),'таз',round(float(B['hips'][1,3]),2))
     G.j['scenes'][0]['nodes']=rn;G.save('b/chars.glb.gz');AT.im.save('b/atlas.png');AT.im.save('b/atlas.webp',quality=86,method=6);print('атлас',os.path.getsize('b/atlas.webp')//1024,'К')

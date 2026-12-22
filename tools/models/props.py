@@ -1,27 +1,28 @@
 import sys,os;os.chdir(os.path.dirname(os.path.abspath(__file__)))
 from rig import *;import chars as C,pyfqmr,glob
 I=C.I;AC=C.AT;AE=Atlas(2048);rng=np.random.default_rng(11)
+A_=lambda *a,**k:rmap(*a,**k)
 def ph(k,n,size,suf='',**g):
     d=f'a/{n}/1k/textures/{n}{suf}' if os.path.exists(f'a/{n}/1k/textures') else f'a/{n}/1k/{n}{suf}'
     im=I(d+'_diff_1k.jpg');arm=d+'_arm_1k.jpg' if os.path.exists(d+'_arm_1k.jpg') else d+'_ao_1k.jpg'
     if os.path.exists(arm): im=mul(im,Image.open(arm).split()[0],.8)
-    n=d+'_nor_gl_1k.jpg';AE.add(k,grade(im,**g),size,nr=I(n) if os.path.exists(n) else None)
+    n=d+'_nor_gl_1k.jpg';im=grade(im,**g);AE.add(k,im,size,nr=I(n) if os.path.exists(n) else None,rm=C.arm(arm,.08) if arm.endswith('arm_1k.jpg') else rmap(im,.86,.3))
 D3='a/3d-dungeon-torture-devices/torture_devices_1/torture_devices_1/textures/torture_devices_1_001_'
 ph('wall','stone_brick_wall_001',512,sat=.35,gam=.95,gain=1.5,tint=(.95,1,1.05));ph('statue','gothic_statue',512,sat=.35,gain=.9);ph('door','large_castle_door',256,sat=.7,gain=.8)
-AE.add('tort',grade(I(D3+'d.png'),sat=.8,gain=1.1),512,nr=I(D3+'n.png'))
+q=grade(I(D3+'d.png'),sat=.8,gain=1.1);AE.add('tort',q,512,nr=I(D3+'n.png'),rm=rmap(q,.9,.2,.16,.55))
 ph('rock','rock_pitted_mossy',256,sat=.35,gain=.75);ph('bark','tree_bark_03',256,sat=.3,gain=.62);ph('chest','treasure_chest',256,sat=.8,gain=.85);ph('barrel','wine_barrel_01',256,sat=.6,gain=.75);ph('crate','wooden_crate_01',256,sat=.55,gain=.7)
 ph('stump','tree_stump_01',256,sat=.4,gain=.7);ph('rocks','rock_moss_set_02',256,sat=.4,gain=.75);ph('boulder','boulder_01',256,sat=.2,gain=.75);ph('pit','stone_fire_pit',256,sat=.4,gain=.6)
 for i in ('01','02','03'): ph('cn'+i,'brass_candleholders',128,'_'+i,sat=.6,gain=.8)
 ph('cnc','brass_candleholders',64,'_candles',sat=.7,gain=.9);ph('chand','lantern_chandelier_01',128,sat=.5,gain=.8);ph('lant','wooden_lantern_01',256,sat=.6,gain=.75)
-q='a/bloody-altar/bloody_altar/bloody_altar/textures/altar_1_001_';AE.add('altar',grade(I(q+'d.png'),sat=1,gain=1.05),256,nr=I(q+'n.png'))
+q='a/bloody-altar/bloody_altar/bloody_altar/textures/altar_1_001_';AE.add('altar',grade(I(q+'d.png'),sat=1,gain=1.05),256,nr=I(q+'n.png'),rm=.55)
 q='a/coffin-0/coffin_001/coffin_001/textures/coffin_';AE.add('coffin',grade(I(q+'001_d.png'),sat=.8,gain=1.3),256,nr=I(q+'1_001_n.png'))
-AE.add('iron',C.iron((.26,.25,.25)),128);AE.add('red',C.cloth([.33,.035,.03],.6),256);AE.add('gold',grade(C.iron((.8,.55,.2)),sat=1.2),64);AE.add('blood',C.cloth([.2,.012,.01],1),64);AE.add('hay',C.cloth([.3,.24,.14],.6),64)
+q=C.iron((.26,.25,.25));AE.add('iron',q,128,rm=rmap(q,.82,.2,.4,.5));AE.add('red',C.cloth([.33,.035,.03],.6),256,rm=.97);q=grade(C.iron((.8,.55,.2)),sat=1.2);AE.add('gold',q,64,rm=enc(np.full((8,8),.35),np.ones((8,8))));AE.add('blood',C.cloth([.2,.012,.01],1),64);AE.add('hay',C.cloth([.3,.24,.14],.6),64)
 # мясной атлас (общий с персонажами)
 G3='a/3d-dungeon-debris-gibs/gibs_1/gibs_1/textures/gibs_001_';S3='a/spiked-head-and-skull/spiked_gib_001/spiked_gib_001/textures/spiked_gib_1_001_'
-C.tex('gibs',G3+'d.png',512,G3+'n.png',sat=.85,gam=1.7,gain=.95,tint=(.95,.82,.74));C.tex('spike',S3+'d.png',256,S3+'n.png',sat=.8,gam=1.5,gain=.9,tint=(.95,.85,.78))
+C.tex('gibs',G3+'d.png',512,G3+'n.png',rm=C.RM(.4,.3),sat=.85,gam=1.7,gain=.95,tint=(.95,.82,.74));C.tex('spike',S3+'d.png',256,S3+'n.png',rm=C.RM(.55,.3),sat=.8,gam=1.5,gain=.9,tint=(.95,.85,.78))
 for k,n,s,u in (('estoc','antique_estoc','',256),('shield','kite_shield','_body',256),('shieldt','kite_shield','_clamps_trim',128),('dagger','ornate_medieval_dagger','',256),('hammer','ornate_war_hammer','',256),('axe','wooden_axe_02','',256)):
-    d=f'a/{n}/1k/textures/{n}{s}';C.tex(k,d+'_diff_1k.jpg',u,d+'_nor_gl_1k.jpg',sat=.75,gain=.95)
-C.tex('gsword',C.W0.replace('Warrior_Albedo','Sword_Albedo'),256,sat=.6,gain=.75);C.tex('staff','a/magic-staff-set/magicstaffset/StaffGemRedD.png',128,sat=.8,gain=.8);C.tex('xw','b/xw.png',128,sat=.5,gain=.5);C.tex('xd','b/xd.png',128,sat=.5,gain=.6)
+    d=f'a/{n}/1k/textures/{n}{s}';C.tex(k,d+'_diff_1k.jpg',u,d+'_nor_gl_1k.jpg',rm=C.arm(d+'_arm_1k.jpg',.05),sat=.75,gain=.95)
+C.tex('gsword',C.W0.replace('Warrior_Albedo','Sword_Albedo'),256,rm=C.RM(.8,.2,.35,.4),sat=.6,gain=.75);C.tex('staff','a/magic-staff-set/magicstaffset/StaffGemRedD.png',128,sat=.8,gain=.8);C.tex('xw','b/xw.png',128,sat=.5,gain=.5);C.tex('xd','b/xd.png',128,sat=.5,gain=.6)
 # ---------- геометрия ----------
 class M:
     def __init__(s,at=AE): s.L=[];s.at=at
@@ -255,7 +256,7 @@ if __name__=='__main__':
         G=Glb();t=0;L_=[]
         for n,m in D.items():
             P,N,U,T=m.get();P=P.astype('<f4');key=np.concatenate([np.round(P,3),np.round(N,1),np.round(U,4)],1);_,ix,inv=np.unique(key,axis=0,return_index=True,return_inverse=True);inv=inv.ravel();T=inv[T];T=T[(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2])]
-            i=G.node(name='P_'+n,mesh=G.mesh(P[ix],N[ix],U[ix],T));G.j['scenes'][0]['nodes'].append(i);t+=len(T);L_.append(f'{n}:{len(T)}')
+            i=G.node(name='P_'+n,mesh=G.mesh(P[ix],N[ix],U[ix],T,A=bake_ao(P[ix],N[ix],T,ground=not n.startswith('w_') and abs(P[:,1].min())<.15,dist=.5 if n.startswith('w_') else 1.6)));G.j['scenes'][0]['nodes'].append(i);t+=len(T);L_.append(f'{n}:{len(T)}')
         G.save(f'b/{f}.glb.gz');print(' '.join(L_))
-    AE.im.save('b/env.png');AE.im.save('b/env.webp',quality=84,method=6);AE.nr.resize((1024,1024),Image.LANCZOS).save('b/env_n.webp',quality=80,method=6);AC.im.save('b/atlas.png');AC.im.save('b/atlas.webp',quality=86,method=6)
-    print([(f,os.path.getsize('b/'+f)//1024) for f in ('env.webp','env_n.webp','atlas.webp')],'занято',AE.g.mean().round(2),AC.g.mean().round(2))
+    AE.im.save('b/env.png');AE.im.save('b/env.webp',quality=84,method=6);AE.nr.resize((1024,1024),Image.LANCZOS).save('b/env_n.webp',quality=84,method=6);AC.nr.resize((1024,1024),Image.LANCZOS).save('b/atlas_n.webp',quality=84,method=6);AC.im.save('b/atlas.png');AC.im.save('b/atlas.webp',quality=86,method=6)
+    print([(f,os.path.getsize('b/'+f)//1024) for f in ('env.webp','env_n.webp','atlas.webp','atlas_n.webp')],'занято',AE.g.mean().round(2),AC.g.mean().round(2))
