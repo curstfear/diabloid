@@ -1,0 +1,42 @@
+{
+ "title": {
+  "file": "title.mp3",
+  "loop": 74.482759,
+  "gain": 1
+ },
+ "grave": {
+  "file": "grave.mp3",
+  "loop": 80.0,
+  "gain": 1
+ },
+ "grave_fight": {
+  "file": "grave_fight.mp3",
+  "loop": 80.0,
+  "gain": 1
+ },
+ "crypt": {
+  "file": "crypt.mp3",
+  "loop": 83.076923,
+  "gain": 1
+ },
+ "crypt_fight": {
+  "file": "crypt_fight.mp3",
+  "loop": 83.076923,
+  "gain": 1
+ },
+ "abyss": {
+  "file": "abyss.mp3",
+  "loop": 80.0,
+  "gain": 1
+ },
+ "abyss_fight": {
+  "file": "abyss_fight.mp3",
+  "loop": 80.0,
+  "gain": 1
+ },
+ "boss": {
+  "file": "boss.mp3",
+  "loop": 87.272727,
+  "gain": 1
+ }
+}

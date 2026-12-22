@@ -1,0 +1,9 @@
+Music composed and rendered for this game by tools/build-music.py from recorded orchestral samples.
+
+VSCO 2: Community Edition - Versilian Studios (Sam Gossner), Ivy Audio (Simon Dalzell)
+  CC0 1.0 - https://github.com/sgossner/VSCO-2-CE
+  solo violin spiccato, string sections, tuba, harp, kettledrums, drums, gongs, anvil
+
+Sonatina Symphonic Orchestra - Mattias Westlund and contributors (maintained by Peter Eastman)
+  CC Sampling Plus 1.0 - https://github.com/peastman/sso - https://creativecommons.org/licenses/sampling+/1.0/
+  chorus, solo violin legato, string sections and tremolo, horns, trombones, organ, tubular bells, cymbals, tam-tam
