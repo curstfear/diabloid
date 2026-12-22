@@ -2,9 +2,9 @@
 import { rnd, irnd, pick, chance, wpick, clamp } from './util.js';
 
 export const CLASSES = {
-  war: { name: 'Воительница', model: 'barbarian', attr: 'Сила', blurb: 'Топор, ярость и живучесть. Бьёт вблизи и не отступает.', life: 80, mana: 45, wep: 'axe', offhand: 'w_shield_round', def: 'arm', sector: 0, color: '#c8553a' },
-  ran: { name: 'Следопыт', model: 'rogue', attr: 'Ловкость', blurb: 'Арбалет, залпы и ловушки. Держит дистанцию и двигается быстрее всех.', life: 64, mana: 50, wep: 'xbow', def: 'eva', sector: 1, color: '#7fa05a' },
-  mag: { name: 'Чародей', model: 'mage', attr: 'Разум', blurb: 'Огонь, лёд и молния. Хрупкий, но сжигает толпу целиком.', life: 54, mana: 70, wep: 'staff', def: 'es', sector: 2, color: '#6d8fd0' },
+  war: { name: 'Воин', model: 'war', attr: 'Сила', blurb: 'Топор, ярость и живучесть. Бьёт вблизи и не отступает.', life: 80, mana: 45, wep: 'axe', offhand: 'w_shield_round', def: 'arm', sector: 0, color: '#c8553a' },
+  ran: { name: 'Следопыт', model: 'ran', attr: 'Ловкость', blurb: 'Арбалет, залпы и ловушки. Держит дистанцию и двигается быстрее всех.', life: 64, mana: 50, wep: 'xbow', def: 'eva', sector: 1, color: '#7fa05a' },
+  mag: { name: 'Чародей', model: 'mag', attr: 'Разум', blurb: 'Огонь, лёд и молния. Хрупкий, но сжигает толпу целиком.', life: 54, mana: 70, wep: 'staff', def: 'es', sector: 2, color: '#6d8fd0' },
 };
 CLASSES.war.name = 'Воин'; 
 
@@ -26,7 +26,7 @@ export const SPECIAL = {
 export const SLOTS = { weapon: 'Оружие', helm: 'Шлем', chest: 'Доспех', gloves: 'Перчатки', boots: 'Сапоги', amulet: 'Амулет', ring: 'Кольцо', ring2: 'Кольцо' };
 export const RARITY = [{ n: 'Обычный', c: '#cfc7b4' }, { n: 'Магический', c: '#8ea6ff' }, { n: 'Редкий', c: '#f3d65b' }, { n: 'Уникальный', c: '#e0762f' }];
 const TIERS = {
-  axe: [['Ржавый колун', 'axe_1handed'], ['Топор палача', 'axe_1handed'], ['Костяная секира', 'Skeleton_Axe'], ['Боевой топор', 'axe_2handed'], ['Крушитель склепов', 'axe_2handed']],
+  axe: [['Ржавый колун', 'axe_1handed'], ['Топор палача', 'axe_1handed'], ['Костяная секира', 'Skeleton_Axe'], ['Боевой топор', 'axe_2handed'], ['Крушитель склепов', 'hammer_2handed']],
   xbow: [['Старый самострел', 'crossbow_1handed'], ['Охотничий арбалет', 'crossbow_1handed'], ['Арбалет мертвеца', 'Skeleton_Crossbow'], ['Осадный арбалет', 'crossbow_2handed'], ['Арбалет ловчего', 'crossbow_2handed']],
   staff: [['Сучковатый посох', 'staff'], ['Посох ученика', 'staff'], ['Посох костяника', 'Skeleton_Staff'], ['Рунный посох', 'staff'], ['Посох бездны', 'Skeleton_Staff']],
   helm: { arm: ['Гнутый шлем', 'Рогатый шлем', 'Шлем стража', 'Глухой шлем'], eva: ['Кожаный капюшон', 'Капюшон ловчего', 'Маска убийцы', 'Капюшон ночи'], es: ['Обод ученика', 'Венец провидца', 'Костяной венец', 'Венец бездны'] },

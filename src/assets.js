@@ -1,8 +1,8 @@
-// Загрузка моделей: gz-glb, один атлас, персонажи сливаются в один SkinnedMesh
+// Загрузка моделей: gz-glb, атлас тел (персонажи, оружие, мясо) и атлас окружения; сборка в tools/models
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { clone as skClone } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { envMaterial, charMaterial } from './gfx.js';
+import { envMaterial, charMaterial, groundTextures } from './gfx.js';
 
 export const A = { props: {}, chars: {}, clips: {}, atlas: null };
 const loader = new GLTFLoader();
@@ -19,7 +19,7 @@ function flat(parts) { // [{geo, matrix, bone?}] -> geometry
   const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), U = new Float32Array(nv * 2), I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni), SI = skinned && new Uint8Array(nv * 4), SW = skinned && new Float32Array(nv * 4);
   const v = new THREE.Vector3(), nm = new THREE.Matrix3(); let o = 0, q = 0;
   for (const p of parts) { const a = p.geo.attributes, n = a.position.count; nm.getNormalMatrix(p.matrix);
-    for (let i = 0; i < n; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(p.matrix).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize().toArray(N, (o + i) * 3); U[(o + i) * 2] = a.uv.getX(i); U[(o + i) * 2 + 1] = a.uv.getY(i);
+    for (let i = 0; i < n; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(p.matrix).toArray(P, (o + i) * 3); v.fromBufferAttribute(a.normal, i).applyMatrix3(nm); if (v.lengthSq() < 1e-4) v.set(0, 1, 0); v.normalize().toArray(N, (o + i) * 3); U[(o + i) * 2] = a.uv.getX(i); U[(o + i) * 2 + 1] = a.uv.getY(i);
       if (skinned) { const k = (o + i) * 4; if (p.skin) for (let c = 0; c < 4; c++) { SI[k + c] = a.skinIndex.getComponent(i, c); SW[k + c] = a.skinWeight.getComponent(i, c); } else { SI[k] = p.bone; SW[k] = 1; } } }
     if (p.geo.index) for (let i = 0; i < p.geo.index.count; i++) I[q++] = p.geo.index.getX(i) + o; else for (let i = 0; i < n; i++) I[q++] = i + o; o += n; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(new THREE.BufferAttribute(I, 1));
@@ -28,19 +28,18 @@ function flat(parts) { // [{geo, matrix, bone?}] -> geometry
 }
 
 export async function loadAll(onProg) {
-  const pr = {}; const rep = k => (g, t) => { pr[k] = [g, t]; let a = 0; for (const x in pr) a += pr[x][0]; onProg(Math.min(1, a / 2400000)); };
-  const tex = new THREE.TextureLoader().loadAsync('assets/atlas.webp');
-  const [chars, anims, props, atlas] = await Promise.all([glb('assets/chars.glb.gz', rep(0)), glb('assets/anims.glb.gz', rep(1)), glb('assets/props.glb.gz', rep(2)), tex]);
-  atlas.flipY = false; atlas.colorSpace = THREE.SRGBColorSpace; atlas.anisotropy = 2; A.atlas = atlas;
-  A.envMat = envMaterial(atlas); A.wepMat = charMaterial(atlas, { rim: 0x1a222c });
+  const pr = {}; const rep = k => (g, t) => { pr[k] = [g, t]; let a = 0; for (const x in pr) a += pr[x][0]; onProg(Math.min(1, a / 2250000)); };
+  const TL = new THREE.TextureLoader(), tex = (n, srgb) => TL.loadAsync(`assets/m/${n}.webp`).then(t => { t.flipY = false; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; });
+  const [chars, anims, props, gore, body, env, nrm] = await Promise.all([...['chars', 'anims', 'props', 'gore'].map((n, i) => glb(`assets/m/${n}.glb.gz`, rep(i))), tex('body', true), tex('env', true), tex('env_n'), groundTextures('grave').ready]);
+  A.atlas = body; A.envMat = envMaterial(env, { nrm }); A.meatMat = envMaterial(body, { rough: .5 }); A.wepMat = charMaterial(body, { rim: 0x1a222c }); A.meat = new Set();
   for (const c of anims.animations) { A.clips[c.name] = c; }
   // верх/низ тела — чтобы бить на бегу
   const low = /^(root|hips|upperleg|lowerleg|foot|toes)/; A.up = {}; A.low = {};
   for (const [n, c] of Object.entries(A.clips)) { A.up[n] = new THREE.AnimationClip(n + '^', c.duration, c.tracks.filter(t => !low.test(t.name))); A.low[n] = new THREE.AnimationClip(n + '_', c.duration, c.tracks.filter(t => low.test(t.name))); }
-  props.scene.updateMatrixWorld(true);
-  props.scene.traverse(o => { if (/^P_/.test(o.name)) { const parts = []; const inv = o.matrixWorld.clone().invert(); o.traverse(m => { if (m.isMesh) parts.push({ geo: m.geometry, matrix: inv.clone().multiply(m.matrixWorld) }); }); if (parts.length) A.props[o.name.slice(2)] = flat(parts); } });
+  for (const f of [props, gore]) { f.scene.updateMatrixWorld(true); f.scene.traverse(o => { if (o.isMesh && /^P_/.test(o.name)) { const n = o.name.slice(2); A.props[n] = flat([{ geo: o.geometry, matrix: o.matrixWorld }]); if (f === gore) A.meat.add(n); } }); }
   chars.scene.updateMatrixWorld(true);
   for (const o of [...chars.scene.children].flatMap(c => /^CHAR_/.test(c.name) ? [c] : c.children)) if (/^CHAR_/.test(o.name)) buildChar(o.name.slice(5), o);
+  setTimeout(() => ['crypt', 'abyss'].forEach(groundTextures), 1500); // остальные полы догружаются фоном
 }
 function buildChar(id, src) {
   src.traverse(o => { if (o !== src && o.userData.name) o.name = THREE.PropertyBinding.sanitizeNodeName(o.userData.name); });
@@ -52,15 +51,11 @@ function buildChar(id, src) {
   const mesh = new THREE.SkinnedMesh(geo, charMaterial(A.atlas)); mesh.name = 'body'; mesh.frustumCulled = false; g.add(mesh); mesh.bind(new THREE.Skeleton(sk.bones, sk.boneInverses), new THREE.Matrix4());
   A.chars[id] = g;
 }
-// взрослые пропорции: меньше голова, длиннее ноги
+export const propMat = n => A.meat.has(n) ? A.meatMat : A.envMat;
 export function makeChar(id, o = {}) {
   const inner = skClone(A.chars[id]), root = new THREE.Group(); root.add(inner); const body = inner.getObjectByName('body');
-  body.material = charMaterial(A.atlas, o); body.castShadow = true; body.receiveShadow = false;
-  const B = n => inner.getObjectByName(n); const leg = o.leg ?? 1.26, head = o.head ?? .66;
-  B('head').scale.setScalar(head); for (const s of ['l', 'r']) { B('upperleg' + s).scale.set(1, leg, 1); B('foot' + s).scale.set(1, 1 / leg, 1); B('upperarm' + s).scale.set(.95, 1.12, .95); }
-  B('chest').scale.set(o.chest ?? 1.08, 1.05, 1.04);
-  inner.position.y = (leg - 1) * .42; root.userData = { inner, body, lift: inner.position.y, hr: B('handslotr'), hl: B('handslotl'), u: body.material.userData.u };
-  root.scale.setScalar(o.scale ?? 1); return root;
+  body.material = charMaterial(A.atlas, o); body.castShadow = true; body.receiveShadow = false; const B = n => inner.getObjectByName(n);
+  root.userData = { inner, body, hr: B('handslotr'), hl: B('handslotl'), u: body.material.userData.u }; root.scale.setScalar(o.scale ?? 1); return root;
 }
 export function weapon(name, o = {}) { const m = new THREE.Mesh(A.props['w_' + name], o.glow || o.tint ? charMaterial(A.atlas, { rim: o.glow ?? 0x1a222c, tint: o.tint }) : A.wepMat); m.castShadow = true; if (o.scale) m.scale.setScalar(o.scale); return m; }
 

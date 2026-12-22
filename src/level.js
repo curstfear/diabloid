@@ -1,12 +1,13 @@
 // Генерация уровней, декор, столкновения, поиск пути
 import * as THREE from 'three';
-import { A } from './assets.js';
+import { A, propMat } from './assets.js';
+import { fx } from './fx.js';
 import { gfx, groundMaterial, T } from './gfx.js';
 import { rnd, irnd, pick, chance, shuffle, wpick, TAU, clamp } from './util.js';
 
 export const CELL = 4, N = 46, SUB = 2, M = N * 2;
 export const BIOMES = {
-  grave: { ground: 'grave', out: true, sun: 0x9fc0ea, sunI: 1.5, hemi: [0x7f9cc0, 0x1c1a16, .62], hero: [0xffc48a, 30], fog: 0x0b1218, fogD: .014, torch: 0xffa040, wall: [1, 1, 1], ember: [0, 0, 0], sh: [.8, .98, 1.16], li: [1.06, 1.01, .93], mist: [.36, .48, .58, .15], expo: 1.3 },
+  grave: { ground: 'grave', out: true, gore: .5, sun: 0x9fc0ea, sunI: 1.5, hemi: [0x7f9cc0, 0x1c1a16, .62], hero: [0xffc48a, 30], fog: 0x0b1218, fogD: .014, torch: 0xffa040, wall: [1, 1, 1], ember: [0, 0, 0], sh: [.8, .98, 1.16], li: [1.06, 1.01, .93], mist: [.36, .48, .58, .15], expo: 1.3 },
   crypt: { ground: 'crypt', sun: 0x8fb5a8, sunI: .55, hemi: [0x6d8a8c, 0x171310, .5], hero: [0xffbe80, 38], fog: 0x040707, fogD: .012, torch: 0xff8a30, wall: [.95, 1, .97], ember: [0, 0, 0], sh: [.82, 1.02, 1.04], li: [1.08, 1, .9], mist: [.3, .42, .38, .1], expo: 1.35 },
   abyss: { ground: 'abyss', sun: 0xff9a78, sunI: .6, hemi: [0x8a5a58, 0x401008, .55], hero: [0xffd0a8, 34], fog: 0x120504, fogD: .013, torch: 0xff5a1c, wall: [.72, .6, .6], ember: [.09, .014, .003], sh: [1.06, .9, .95], li: [1.08, .98, .88], mist: [.5, .16, .08, .13], expo: 1.25 },
 };
@@ -14,12 +15,13 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Eule
 
 export class Level {
   constructor(biome, opt = {}) {
-    this.b = BIOMES[biome]; this.biome = biome; this.opt = opt; this.g = new Uint8Array(N * N); this.seen = new Uint8Array(N * N); this.rooms = []; this.solids = new Map(); this.lights = []; this.flames = []; this.breaks = []; this.spots = []; this.inst = {}; this.group = new THREE.Group(); this.occ = [];
+    this.b = BIOMES[biome]; this.biome = biome; this.opt = opt; this.g = new Uint8Array(N * N); this.seen = new Uint8Array(N * N); this.rooms = []; this.solids = new Map(); this.lights = []; this.flames = []; this.breaks = []; this.spots = []; this.inst = {}; this.group = new THREE.Group(); this.occ = []; this.stains = [];
+    this.tor = shuffle(['t_chair', 't_guillotine', 't_rack', 't_gallows', 't_spikechair', 't_maiden', 't_cross', 't_cage', 't_stocks', 't_gibbet', 't_crane']).slice(0, 4); this.dead = shuffle(['c_corpse_A', 'c_corpse_B', 'c_corpse_D', 'c_corpse_K']).slice(0, 2).concat('c_corpse_C'); this.pole = shuffle(['c_spikehead', 'c_spikeheads', 'c_spikeskulls', 'c_spikeskull']).slice(0, 2);
     this.flow = new Uint16Array(M * M); this.subBlock = new Uint8Array(M * M); this.queue = new Int32Array(M * M);
     if (opt.title) this.genTitle(); else if (opt.boss) this.genBoss(); else this.gen();
     this.start = this.rooms[0]; this.exit = this.rooms[this.exitI];
     this.buildGround(); this.b.out ? this.decorOut() : this.decorIn(); for (const r of this.rooms) this.furnish(r);
-    this.buildSubs(); this.applyMood(); this.buildFlames(); this.buildMist(); gfx.scene.add(this.group);
+    this.buildSubs(); this.applyMood(); this.buildStains(); this.buildFlames(); this.buildMist(); gfx.scene.add(this.group);
   }
   wx(i) { return (i - N / 2) * CELL + CELL / 2; } ci(x) { return Math.floor(x / CELL + N / 2); }
   at(i, j) { return i >= 0 && j >= 0 && i < N && j < N ? this.g[j * N + i] : 0; }
@@ -54,9 +56,9 @@ export class Level {
   flame(x, y, z, size = 1, color = this.b.torch) { this.flames.push({ x, y, z, size, color: new THREE.Color(color) }); }
 
   buildGround() {
-    const P = [], U = [], I = []; const pad = this.b.out ? 5 : 1; let n = 0;
+    const P = [], U = [], I = []; const pad = this.b.out ? 5 : 1, gs = { crypt: 7, grave: 8, abyss: 9 }[this.b.ground]; let n = 0;
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let near = false; for (let b = -pad; b <= pad && !near; b++) for (let a = -pad; a <= pad; a++) if (this.at(i + a, j + b)) { near = true; break; } if (!near) continue;
-      const x = this.wx(i) - 2, z = this.wx(j) - 2; for (const [a, b] of [[0, 0], [4, 0], [0, 4], [4, 4]]) { P.push(x + a, 0, z + b); U.push((x + a) / 9, -(z + b) / 9); } I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
+      const x = this.wx(i) - 2, z = this.wx(j) - 2; for (const [a, b] of [[0, 0], [4, 0], [0, 4], [4, 4]]) { P.push(x + a, 0, z + b); U.push((x + a) / gs, -(z + b) / gs); } I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
     this.ground = new THREE.Mesh(g, groundMaterial(this.b.ground)); this.ground.receiveShadow = true; this.group.add(this.ground);
   }
@@ -64,18 +66,21 @@ export class Level {
   decorIn() {
     let k = 0; const ab = this.biome === 'abyss', corners = new Map();
     this.edges((x, z, r, nx, nz, back) => {
-      const type = back ? wpick({ wall: 10, wall_cracked: 1.5, wall_arched: 2, wall_gated: ab ? 2 : 1, wall_broken: ab ? 2 : 0 }) : 'wall';
-      this.put(type, x, z, r, back ? 1 : [1, .24, 1]); k++;
+      const type = back ? wpick({ wall: 10, wall_cracked: 1.5, wall_arched: 2, wall_gated: ab ? 2 : 1, wall_broken: ab ? 2 : 0 }) : 'wall_low';
+      this.put(type, x, z, r, 1); k++;
       for (const s of [-2, 2]) { const px = x + (nz ? s : 0), pz = z + (nx ? s : 0), key = px + ',' + pz; const c = corners.get(key) || { x: px, z: pz, a: 0, b: 0, back: 0 }; if (nx) c.a++; else c.b++; if (back) c.back++; corners.set(key, c); }
       if (!back) return;
-      if (k % 3 === 0) { this.put('torch_mounted', x + nx * .5, z + nz * .5, r, 1.25, 2.2); const fx = x + nx * .85, fz = z + nz * .85; this.flame(fx, 3.05, fz, 1); this.light(fx + nx * .7, 3.1, fz + nz * .7, this.b.torch); }
-      else if (chance(.22) && type === 'wall') this.put(pick(['banner_red', 'banner_shield_red', 'banner_patternA_red', 'banner_thin_red']), x + nx * .52, z + nz * .52, r, 1, 0);
+      if (k % 3 === 0) { this.put('torch_mounted', x + nx * .46, z + nz * .46, r, 1.25, 2.2); const lx = x + nx * 1, lz = z + nz * 1; this.flame(lx, 3.12, lz, 1); this.light(lx + nx * .7, 3.1, lz + nz * .7, this.b.torch); }
+      else if (type === 'wall' && chance(.16)) this.put(pick(['banner_red', 'banner_patternA_red', 'banner_thin_red']), x + nx * .5, z + nz * .5, r, 1, 0);
+      else if (type === 'wall' && chance(.3)) { this.put('chains', x + nx * .5, z + nz * .5, r, 1, 0); if (chance(.7)) { this.put(pick(['c_hang', 'c_hang2']), x + nx * .95, z + nz * .95, r + rnd(-.5, .5), .92, 3.5); this.stain(x + nx * 1.2, z + nz * 1.2, 1.5); this.put('c_guts', x + nx * 1.3, z + nz * 1.3, rnd(TAU), 1); return; } }
       const sx = nz ? rnd(-1.3, 1.3) : nx * 1.35, sz = nx ? rnd(-1.3, 1.3) : nz * 1.35;
       if (chance(.2)) this.breakable(pick(['barrel_large', 'barrel_small', 'box_large', 'box_small', 'crates_stacked']), x + sx, z + sz);
-      else if (chance(.12)) this.put(pick(['h_coffin', 'keg', 'column', 'trunk_medium_A']), x + sx, z + sz, rnd(TAU), 1, 0, .8);
-      else if (chance(.18)) { this.put('candle_triple', x + sx, z + sz, rnd(TAU), 1); this.flame(x + sx, .98, z + sz, .32); if (chance(.5)) this.light(x + sx, 1.2, z + sz, 0xffb060, .45); }
+      else if (chance(.1)) this.put(pick(['h_coffin', 'h_coffin_open', 'column', ...this.pole]), x + sx, z + sz, rnd(TAU), 1, 0, .8);
+      else if (chance(.1)) { const t = pick(this.tor); if (!/gallows|crane|rack/.test(t)) this.torture(t, x + nx * 1.6 + (nz ? sx : 0), z + nz * 1.6 + (nx ? sz : 0), r); }
+      else if (chance(.09)) { this.put(pick(['c_pile', 'c_skulls', 'c_skulls']), x + sx, z + sz, rnd(TAU), rnd(.8, 1.1), 0, .6); this.stain(x + sx, z + sz, 1.6); }
+      else if (chance(.18)) { this.put('candle_triple', x + sx, z + sz, rnd(TAU), 1); this.flame(x + sx, 1.42, z + sz, .32); if (chance(.5)) this.light(x + sx, 1.6, z + sz, 0xffb060, .45); }
     });
-    for (const c of corners.values()) if (c.a && c.b) this.put('pillar', c.x, c.z, 0, c.back ? [1.02, 1.03, 1.02] : [1.02, .3, 1.02]);
+    for (const c of corners.values()) if (c.a && c.b) this.put(c.back ? 'pillar' : 'pillar_low', c.x, c.z, 0, [1.02, c.back ? 1.03 : 1, 1.02]);
   }
   decorOut() {
     this.edges((x, z, r, nx, nz, back) => { if (chance(.78)) this.put(chance(.25) ? 'h_fence_broken' : 'h_fence', x, z, r, 1); else if (back) this.put('h_fence_pillar', x + (nz ? 2 : 0), z + (nx ? 2 : 0), 0, 1); });
@@ -84,34 +89,44 @@ export class Level {
       if (d === 1) { if (chance(.5)) this.grave(x + ox, z + oz, rnd(-.3, .3) + (chance(.5) ? 0 : Math.PI / 2)); else if (chance(front ? .25 : .6)) this.put(pick(['h_tree_dead_large', 'h_tree_dead_medium', 'h_tree_dead_small']), x + ox, z + oz, rnd(TAU), rnd(1, 1.6)); }
       else if (chance(front ? .4 : .7)) this.put(pick(['h_tree_dead_large', 'h_tree_pine_orange_large', 'h_tree_pine_orange_medium', 'h_tree_pine_orange_large']), x + ox, z + oz, rnd(TAU), rnd(.9, 1.5)); }
   }
+  stain(x, z, s, a = .8) { this.stains.push([x, z, s, a]); }
+  torture(t, x, z, rot = 0) { // пыточный снаряд с жертвой
+    const R = { t_gallows: 1.2, t_crane: 1, t_rack: 1.1, t_guillotine: 1, t_cage: 1.15 }[t] || .8; this.put(t, x, z, rot, 1, 0, R); this.stain(x, z, rnd(1.7, 2.4)); const c = Math.cos(rot), n = Math.sin(rot), at = (u, v) => [x + u * c + v * n, z - u * n + v * c];
+    if (t === 't_gallows') { this.put(pick(['c_hang', 'c_hang2']), ...at(rnd(-.9, .9), 0), rot + rnd(-1, 1), .85, 3.4); this.put('c_guts', ...at(rnd(-1, 1), .5), rnd(TAU)); }
+    else if (t === 't_cage') this.put(pick(this.dead), ...at(0, 0), rnd(TAU), .62, .12); else if (t === 't_guillotine') { this.put('c_head', ...at(.2, 1.5), rnd(TAU), 1); this.put('c_corpse_B', ...at(0, -2), rot + Math.PI / 2, .9); }
+    else if (chance(.7)) { this.put(pick(['c_arm', 'c_leg', 'c_hand', 'c_guts']), ...at(rnd(-1, 1), rnd(.8, 1.4)), rnd(TAU), 1); this.put(pick(['c_heart', 'c_guts', 'c_head']), ...at(rnd(-1, 1), rnd(.8, 1.4)), rnd(TAU), 1); }
+  }
+  buildStains() { const n = this.stains.length; if (!n) return; const g = fx.decals.geometry.clone(), c = new Float32Array(n * 4), im = new THREE.InstancedMesh(g, fx.dm, n); this.stains.forEach(([x, z, s, a], i) => { c.set([.075, .005, .004, a], i * 4); im.setMatrixAt(i, _m.compose(_p.set(x, .012 + i * .00006, z), _q.setFromEuler(_e.set(0, rnd(TAU), 0)), _s.set(s, 1, s))); }); g.setAttribute('dc', new THREE.InstancedBufferAttribute(c, 4)); im.frustumCulled = false; im.userData.own = g; this.group.add(im); }
   grave(x, z, r) { this.put(pick(['h_grave_A', 'h_grave_B', 'h_gravestone', 'h_gravemarker_A', 'h_gravemarker_B', 'h_grave_A_destroyed', 'h_plaque']), x, z, r, rnd(.9, 1.15)); }
   breakable(type, x, z, sc = 1) { const r = { barrel_large: .85, box_large: .8, crates_stacked: 1.05, chest: .9, chest_gold: 1 }[type] || .5; const it = this.put(type, x, z, type.startsWith('chest') ? Math.PI / 4 : rnd(TAU), sc, 0, r); if (it) { it.r = r; it.chest = type.startsWith('chest'); it.gold = type === 'chest_gold'; this.breaks.push(it); } return it; }
   furnish(r) {
     const out = this.b.out, hw = r.w * 2 - 2, hh = r.h * 2 - 2; const free = (x, z, m = 1.2) => this.floorAt(x - m, z - m) && this.floorAt(x + m, z + m) && this.floorAt(x + m, z - m) && this.floorAt(x - m, z + m);
     const ox = r.wx + (r.w % 2 ? 0 : -2), oz = r.wz + (r.h % 2 ? 0 : -2); r.wx = ox; r.wz = oz;
     if (r.kind === 'title') { this.titleDecor(r); return; }
-    if (r.kind === 'boss') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39, x = ox + Math.cos(a) * 12.5, z = oz + Math.sin(a) * 12.5; if (out) { this.put('h_shrine', x, z, 0, 1.3, 0, .8); this.flame(x, 3.3, z, 1.2); } else { this.put('column', x, z, 0, [1.5, 1.8, 1.5], 0, .8); this.flame(x, 2.9, z, 1.6); } this.light(x, 3.6, z, this.b.torch, 1.2); } if (out) this.put('h_crypt', ox, oz - 15.5, 0, 1.2, 0, 4); }
+    if (r.kind === 'boss') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39, x = ox + Math.cos(a) * 12.5, z = oz + Math.sin(a) * 12.5; if (out) { this.put('h_shrine', x, z, 0, 1.3, 0, .8); this.flame(x, 3.3, z, 1.2); } else { this.put('column', x, z, 0, [1.5, 1.8, 1.5], 0, .8); this.flame(x, 2.9, z, 1.6); } this.light(x, 3.6, z, this.b.torch, 1.2); const b = a + .39, u = ox + Math.cos(b) * 13.6, v = oz + Math.sin(b) * 13.6; this.put(i % 4 === 1 ? 'c_flesh' : i % 2 ? 'c_pile' : pick(this.pole), u, v, rnd(TAU), i % 4 === 1 ? 1.2 : 1, 0, .5); this.stain(u, v, 2.4); if (i % 2) { const q = rnd(3, 9); this.stain(ox + Math.cos(b) * q, oz + Math.sin(b) * q, rnd(1.6, 3)); this.put(pick(this.dead), ox + Math.cos(a) * 11, oz + Math.sin(a) * 11, rnd(TAU), 1); } } if (out) this.put('h_crypt', ox, oz - 15.5, 0, 1.2, 0, 4); }
     else if (r.w >= 5 && r.h >= 5 && !out && chance(.75)) { for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = ox + a * hw * .5, z = oz + b * hh * .5; this.put(chance(.4) ? 'pillar_decorated' : 'pillar', x, z, 0, 1, 0, 1); } }
     else if (out && r.kind === 'fight') { if (chance(.4)) { this.put('h_crypt', ox, oz, pick([0, Math.PI / 2]), .8, 0, 2.9); this.addSolid(ox, oz + 1.5, 2.4); this.addSolid(ox, oz - 1.5, 2.4); this.addSolid(ox + 1.5, oz, 2.2); this.addSolid(ox - 1.5, oz, 2.2); r.blocked = true; } else for (let i = 0; i < 7; i++) { const a = irnd(-2, 2) * 3.2, b = irnd(-2, 2) * 3.4, x = ox + a, z = oz + b; if (free(x, z) && !this.hitSolid(x, z, 1)) { this.grave(x, z, 0); this.addSolid(x, z, .7); } } }
     const cnt = r.w * r.h / 9 | 0;
-    for (let i = 0; i < cnt; i++) { const x = ox + rnd(-hw, hw), z = oz + rnd(-hh, hh); if (!free(x, z)) continue; this.put(pick(['h_bone_A', 'h_bone_B', 'h_bone_C', 'h_ribcage', 'h_skull']), x, z, rnd(TAU), rnd(.7, 1), .12); if (chance(.4) && !out && r.kind !== 'boss') this.put('floor_tile_small_weeds_A', x + 1, z, rnd(TAU), 1, -.04); }
+    for (let i = 0; i < cnt; i++) { const x = ox + rnd(-hw, hw), z = oz + rnd(-hh, hh); if (!free(x, z)) continue; { const t = Math.random(); if (t < .5) this.put(pick(['h_bone_A', 'h_bone_B', 'h_bone_C', 'h_ribcage', 'h_skull']), x, z, rnd(TAU), rnd(.9, 1.15), .08); else { this.stain(x, z, rnd(1.1, 2.2)); if (t < .78) { this.put(pick(this.dead), x, z, rnd(TAU), rnd(.95, 1.05)); if (chance(.4)) this.put('c_guts', x + .5, z + .4, rnd(TAU), 1); } else for (let q = 0; q < 2; q++) this.put(pick(['c_arm', 'c_leg', 'c_hand', 'c_guts', 'c_heart', 'c_head']), x + rnd(-.8, .8), z + rnd(-.8, .8), rnd(TAU), 1); } } if (chance(.4) && !out && r.kind !== 'boss') this.put('floor_tile_small_weeds_A', x + 1, z, rnd(TAU), 1, -.04); }
     if (r.kind === 'fight' || r.kind === 'exit') {
-      for (let i = 0; i < irnd(1, 4); i++) { const x = ox + rnd(-hw, hw), z = oz + rnd(-hh, hh); if (!free(x, z, 1.6) || this.hitSolid(x, z, 1.4)) continue; const t = Math.random(); if (t < .55) { const n = irnd(1, 3); for (let k = 0; k < n; k++) { const a = x + rnd(-1.4, 1.4), b = z + rnd(-1.4, 1.4); if (!this.hitSolid(a, b, .8)) this.breakable(pick(['barrel_large', 'barrel_small', 'box_small', 'box_large']), a, b); } } else if (t < .75) this.put(out ? 'h_coffin' : pick(['table_long_broken', 'table_medium_broken', 'h_coffin']), x, z, rnd(TAU), 1, 0, 1.1); else if (t < .85) this.put('h_skull_candle', x, z, rnd(TAU), 1.2, 0, .5); }
-      if (out) for (let i = 0; i < 3; i++) { const a = rnd(TAU), x = ox + Math.cos(a) * hw * .95, z = oz + Math.sin(a) * hh * .95; if (free(x, z, .6) && !this.hitSolid(x, z, .8)) { this.put('h_post_lantern', x, z, a, 1.1, 0, .35); this.flame(x + Math.sin(a) * 1.2, 2.35, z + Math.cos(a) * 1.2, .5, 0xffa030); this.light(x + Math.sin(a) * 1.2, 2.4, z + Math.cos(a) * 1.2, 0xffa040, 1.1); } }
+      for (let i = 0; i < irnd(1, 4); i++) { const x = ox + rnd(-hw, hw), z = oz + rnd(-hh, hh); if (!free(x, z, 1.6) || this.hitSolid(x, z, 1.4)) continue; const t = Math.random(); if (t < .55) { const n = irnd(1, 3); for (let k = 0; k < n; k++) { const a = x + rnd(-1.4, 1.4), b = z + rnd(-1.4, 1.4); if (!this.hitSolid(a, b, .8)) this.breakable(pick(['barrel_large', 'barrel_small', 'box_small', 'box_large']), a, b); } } else if (t < .82) this.torture(pick(this.tor), x, z, pick([0, Math.PI / 2, Math.PI / 4, rnd(TAU)])); else if (t < .9) { this.put(out ? 'h_coffin_open' : 'pit', x, z, rnd(TAU), 1, 0, 1.1); if (!out) { this.flame(x, .5, z, 1.1); this.light(x, 1.6, z, this.b.torch, .9); } } else { this.put(pick(['h_skull_candle', 'c_pile', 'c_flesh']), x, z, rnd(TAU), 1, 0, .8); this.stain(x, z, 2.2); } }
+      if (out) for (let i = 0; i < 3; i++) { const a = rnd(TAU), x = ox + Math.cos(a) * hw * .95, z = oz + Math.sin(a) * hh * .95; if (free(x, z, .6) && !this.hitSolid(x, z, .8)) { this.put('h_post_lantern', x, z, a, 1.1, 0, .35); this.flame(x + Math.sin(a) * 1.26, 2.5, z + Math.cos(a) * 1.26, .5, 0xffa030); this.light(x + Math.sin(a) * 1.2, 2.4, z + Math.cos(a) * 1.2, 0xffa040, 1.1); } }
+      for (let i = 0; i < irnd(1, 3); i++) { const a = rnd(TAU), x = ox + Math.cos(a) * hw * .9, z = oz + Math.sin(a) * hh * .9; if (free(x, z, .5) && !this.hitSolid(x, z, .7)) { this.put(pick(this.pole), x, z, rnd(TAU), rnd(.85, 1.1), 0, .25); this.stain(x, z, 1); } }
       if (chance(.3)) this.breakable('chest', ox + rnd(-hw, hw) * .8, oz + rnd(-hh, hh) * .8);
     }
-    if (r.kind === 'start') { const n = out ? 'h_lantern_standing' : 'candle_triple'; for (const s of [-1, 1]) { this.put(n, ox + 3 * s, oz - 3 * s, 0, 1.4, 0, .4); this.flame(ox + 3 * s, out ? .7 : 1.4, oz - 3 * s, .5); } this.light(ox + 3, 1.5, oz - 3, 0xffb060, .9); }
+    if (r.kind === 'start') { const n = out ? 'h_lantern_standing' : 'candle_triple'; for (const s of [-1, 1]) { this.put(n, ox + 3 * s, oz - 3 * s, 0, 1.4, 0, .4); this.flame(ox + 3 * s, out ? .5 : 1.95, oz - 3 * s, .5); } this.light(ox + 3, 1.5, oz - 3, 0xffb060, .9); }
     if (r.kind === 'treasure') { this.breakable('chest_gold', ox, oz, 1.15); this.light(ox, 2.5, oz, 0xffc860, 1.1); for (const s of [-1, 1]) this.put('coin_stack_medium', ox + 1.7 * s, oz + .8, rnd(TAU), .9); }
+    if (r.kind === 'altar') this.stain(ox, oz, 3);
     if (r.kind === 'shrine' || r.kind === 'altar') { this.put(r.kind === 'shrine' ? 'h_shrine_candles' : 'h_plaque_candles', ox, oz, Math.PI / 4, r.kind === 'shrine' ? 1.5 : 1.7, 0, 1); this.spots.push({ kind: r.kind, x: ox, z: oz, room: r }); }
     r.free = free;
   }
-  titleDecor(r) { for (const [t, x, z, a, s] of [['h_crypt', -6.5, -6.5, Math.PI / 4, .85], ['h_tree_dead_large', -1, -9, 1, 1.6], ['h_tree_dead_large', -9.5, -.5, 3, 1.5], ['h_grave_A', 3.4, -5.4, .5, 1.1], ['h_grave_B', -5.6, 3.2, 1.2, 1.1], ['h_gravestone', 5.6, -3.4, .2, 1.1], ['h_ribcage', 2.6, 2.6, .4, .9], ['h_skull', -2.4, 2.4, .5, .8], ['h_post_lantern', 4.6, -6.9, .8, 1.2]]) this.put(t, r.wx + x, r.wz + z, a, s); this.flame(r.wx, .5, r.wz, 1.35, 0xff6a1a); this.flame(r.wx + .22, .3, r.wz + .15, .8, 0xff4a10); this.flame(r.wx - .22, .35, r.wz - .05, .9, 0xff5a14); this.light(r.wx, 1.5, r.wz, 0xff8a3a, 1.1); this.light(r.wx + 4.6, 3, r.wz - 6, 0xffa040, 1); }
+  titleDecor(r) { for (const [t, x, z, a, s] of [['h_crypt', -6.5, -6.5, Math.PI / 4, .85], ['h_tree_dead_large', -1, -9, 1, 1.6], ['h_tree_dead_large', -9.5, -.5, 3, 1.5], ['h_grave_A', 3.4, -5.4, .5, 1.1], ['h_grave_B', -5.6, 3.2, 1.2, 1.1], ['h_gravestone', 5.6, -3.4, .2, 1.1], ['h_ribcage', 2.6, 2.6, .4, .9], ['c_skulls', -2.6, 2.6, .5, .8], ['c_corpse_K', 3.4, 1.2, 2, 1], ['c_spikeheads', -4.6, -2.2, 0, 1], ['c_spikeskulls', 4.9, -1.2, 1, 1], ['c_pile', -5, .8, 1, .9], ['h_post_lantern', 4.6, -6.9, .8, 1.2]]) this.put(t, r.wx + x, r.wz + z, a, s); for (const [x, z, s] of [[3.4, 1.2, 1.8], [-5, .8, 2], [-2.6, 2.6, 1.3], [-4.6, -2.2, 1.2]]) this.stain(r.wx + x, r.wz + z, s); this.flame(r.wx, .5, r.wz, 1.05, 0xff6a1a); this.flame(r.wx + .22, .3, r.wz + .15, .6, 0xff4a10); this.flame(r.wx - .22, .35, r.wz - .05, .7, 0xff5a14); this.light(r.wx, 1.5, r.wz, 0xff8a3a, 1.1); this.light(r.wx + 4.6, 3, r.wz - 6, 0xffa040, 1); }
 
   // ---------- видимость ----------
   refresh(cx, cz, force) {
     const k = this.ci(cx) * 100 + this.ci(cz); if (k === this.rk && !force && !this.dirty) return; this.rk = k; this.dirty = false; const R = 27, sh = T().shadow > 0;
     for (const [type, o] of Object.entries(this.inst)) {
-      if (!o.mesh) { o.mesh = new THREE.InstancedMesh(A.props[type], A.envMat, o.list.length); o.mesh.frustumCulled = false; o.mesh.castShadow = !/banner|weeds|bone|coin/.test(type); o.mesh.receiveShadow = true; this.group.add(o.mesh); }
+      if (!o.mesh) { o.mesh = new THREE.InstancedMesh(A.props[type], propMat(type), o.list.length); o.mesh.frustumCulled = false; o.mesh.castShadow = !/banner|weeds|bone|coin|chains|c_guts|c_hand/.test(type); o.mesh.receiveShadow = true; this.group.add(o.mesh); }
       let n = 0; for (const it of o.list) if (it.on && Math.abs(it.x - cx) < R && Math.abs(it.z - cz) < R && Math.hypot(it.x - cx, it.z - cz) < R) o.mesh.setMatrixAt(n++, it.m); o.mesh.count = n; o.mesh.visible = n > 0; o.mesh.instanceMatrix.needsUpdate = true; }
     const ci = this.ci(cx), cj = this.ci(cz); for (let b = -4; b <= 4; b++) for (let a = -4; a <= 4; a++) if (a * a + b * b < 19) { const i = ci + a, j = cj + b; if (i >= 0 && j >= 0 && i < N && j < N) this.seen[j * N + i] = 1; } this.seenDirty = true;
   }
@@ -120,7 +135,7 @@ export class Level {
     if (this.lt <= 0) { this.lt = .25; for (const l of this.lights) l.d = (l.x - hx) ** 2 + (l.z - hz) ** 2; const best = this.lights.filter(l => l.d < 420).sort((a, b) => a.d - b.d).slice(0, pool.length); const used = new Set(pool.map(p => p.userData.src)); for (const p of pool) if (p.userData.src && !best.includes(p.userData.src)) p.userData.out = true; for (const b of best) if (!used.has(b)) { const f = pool.find(p => !p.userData.src); if (f) { f.userData.src = b; f.userData.out = false; f.userData.k = 0; f.position.set(b.x, b.y, b.z); f.color.copy(b.color); } } }
     for (const p of pool) { const u = p.userData; if (!u.src) { p.intensity = 0; continue; } u.k = clamp((u.k || 0) + (u.out ? -dt * 4 : dt * 3)); if (u.out && u.k <= 0) { u.src = null; u.out = false; p.intensity = 0; continue; } const s = u.src; p.intensity = 34 * s.int * u.k * (.82 + .12 * Math.sin(t * 11 + s.ph) + .1 * Math.sin(t * 23.7 + s.ph * 3)); }
   }
-  applyMood() { const b = this.b; gfx.sun.color.set(b.sun); gfx.sun.intensity = b.sunI * 1.6; gfx.hemi.color.set(b.hemi[0]); gfx.hemi.groundColor.set(b.hemi[1]); gfx.hemi.intensity = b.hemi[2] * 1.5; gfx.heroLight.color.set(b.hero[0]); gfx.heroI = b.hero[1]; gfx.scene.fog = new THREE.FogExp2(b.fog, b.fogD); gfx.scene.background.set(b.fog); gfx.wallTint ||= { value: new THREE.Color() }; gfx.wallTint.value.setRGB(...b.wall); gfx.ember ||= { value: new THREE.Color() }; gfx.ember.value.setRGB(...b.ember); const u = gfx.final.uniforms; u.shadowTint.value.setRGB(...b.sh); u.lightTint.value.setRGB(...b.li); u.expo.value = b.expo; for (const p of gfx.torchLights) { p.userData.src = null; p.intensity = 0; } }
+  applyMood() { const b = this.b; gfx.sun.color.set(b.sun); gfx.sun.intensity = b.sunI * 1.6; gfx.hemi.color.set(b.hemi[0]); gfx.hemi.groundColor.set(b.hemi[1]); gfx.hemi.intensity = b.hemi[2] * 1.5; gfx.heroLight.color.set(b.hero[0]); gfx.heroI = b.hero[1]; gfx.scene.fog = new THREE.FogExp2(b.fog, b.fogD); gfx.scene.background.set(b.fog); (gfx.gore ||= { value: 1 }).value = b.gore ?? 1; gfx.wallTint ||= { value: new THREE.Color() }; gfx.wallTint.value.setRGB(...b.wall); gfx.ember ||= { value: new THREE.Color() }; gfx.ember.value.setRGB(...b.ember); const u = gfx.final.uniforms; u.shadowTint.value.setRGB(...b.sh); u.lightTint.value.setRGB(...b.li); u.expo.value = b.expo; for (const p of gfx.torchLights) { p.userData.src = null; p.intensity = 0; } }
   buildFlames() {
     const n = this.flames.length; if (!n) return; const g = new THREE.BufferGeometry(), P = new Float32Array(n * 3), C = new Float32Array(n * 3), S = new Float32Array(n * 2); this.flames.forEach((f, i) => { P.set([f.x, f.y, f.z], i * 3); C.set(f.color.toArray(), i * 3); S.set([f.size, rnd(20)], i * 2); });
     g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('color', new THREE.BufferAttribute(C, 3)); g.setAttribute('s', new THREE.BufferAttribute(S, 2));
@@ -151,5 +166,5 @@ export class Level {
   updateFlow(x, z) { const s = this.si(z) * M + this.si(x); if (s === this.fs && !this.flowDirty) return; this.fs = s; this.flowDirty = false; const F = this.flow, Q = this.queue, B = this.subBlock; F.fill(65535); let h = 0, t = 0; F[s] = 0; Q[t++] = s; while (h < t) { const c = Q[h++], d = F[c] + 1; if (d > 34) break; for (const o of [1, -1, M, -M]) { const k = c + o; if (F[k] === 65535 && !B[k]) { F[k] = d; Q[t++] = k; } } } }
   steer(x, z, out) { const i = this.si(x), j = this.si(z), F = this.flow; let best = F[j * M + i], bi = 0, bj = 0; for (let b = -1; b <= 1; b++) for (let a = -1; a <= 1; a++) { if (!a && !b) continue; const v = F[(j + b) * M + i + a]; if (a && b && (F[j * M + i + a] === 65535 || F[(j + b) * M + i] === 65535)) continue; if (v < best) { best = v; bi = a; bj = b; } } if (!bi && !bj) { out.x = out.z = 0; return false; } const tx = (i + bi - N) * SUB + 1 - x, tz = (j + bj - N) * SUB + 1 - z, d = Math.hypot(tx, tz) || 1; out.x = tx / d; out.z = tz / d; return true; }
   randomIn(r, m = 1.4, tries = 30) { const hw = r.w * 2 - 1.5, hh = r.h * 2 - 1.5; for (let i = 0; i < tries; i++) { const x = r.wx + rnd(-hw, hw), z = r.wz + rnd(-hh, hh); if (this.floorAt(x, z) && !this.hitSolid(x, z, m) && this.reach?.[this.si(z) * M + this.si(x)] !== 0) return { x, z }; } return { x: r.wx, z: r.wz }; }
-  dispose() { gfx.scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } }); }
+  dispose() { gfx.scene.remove(this.group); this.group.traverse(o => { if (o.isInstancedMesh) { o.dispose(); o.userData.own?.dispose(); } else if (o.isMesh || o.isPoints) { o.geometry.dispose(); o.material.dispose(); } }); }
 }

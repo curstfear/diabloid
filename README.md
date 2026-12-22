@@ -17,6 +17,7 @@
 - Добыча четырёх редкостей, уникальные вещи, сферы для улучшения.
 - Дерево из 81 таланта.
 - Три области, девять видов врагов и три босса: на глубинах 3, 6 и 9, дальше по кругу.
+- Кровь, оторванные конечности, пыточные залы. Игра для взрослых.
 - Бесконечный спуск: после каждой зоны выбираете путь, опасный даёт добычу лучше.
 
 ## Управление
@@ -36,11 +37,12 @@ npm install
 npm run build
 ```
 
-Исходники в `src/`, скрипты подготовки моделей и иконок в `tools/`.
+Исходники в `src/`, скрипты подготовки моделей (`tools/models`), звука и иконок в `tools/`.
 
 ## Благодарности
 
-- 3D-модели: [KayKit, Kay Lousberg](https://kaylousberg.com) (CC0)
+- 3D-модели (все CC0): [Poly Haven](https://polyhaven.com), [Quaternius](https://quaternius.com) и авторы [OpenGameArt](https://opengameart.org): Paul Wortmann, City Building Game Art, EmoPreben, Rikindle3D, Lucian Pavel, sp3cim4n_, CDmir, StormKMD, AnyRPG, Olexanders
+- Анимации: [KayKit, Kay Lousberg](https://kaylousberg.com) и Quaternius (CC0)
 - Иконки: [game-icons.net](https://game-icons.net), Lorc, Delapouite и другие (CC BY 3.0)
 - Музыка собрана из сэмплов [VSCO 2 CE](https://github.com/sgossner/VSCO-2-CE) (CC0) и Sonatina Symphonic Orchestra, Mattias Westlund (CC Sampling Plus 1.0)
 - Звуки: [free-sfx-library](https://github.com/Robj1925/free-sfx-library) и VSCO 2 CE (CC0), подробнее в `assets/sfx/LICENSE.txt`
