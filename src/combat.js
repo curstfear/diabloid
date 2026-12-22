@@ -8,6 +8,7 @@ import { genItem, SUPPORTS, RARITY, ORBS, salvage, SKILLS } from './data.js';
 
 const TC = { phys: '#efe3cb', fire: '#ff9a4a', cold: '#9adcff', light: '#c3caff', chaos: '#a6ff7a' };
 const EK = { phys: 'physD', fire: 'fireD', cold: 'coldD', light: 'lightD', chaos: 'physD' };
+const HS = { fire: 'hitfire', cold: 'hitcold', light: 'hitlight' };
 const ec = e => C[e] || C.phys;
 
 export function hurtFoe(f, o) {
@@ -22,7 +23,7 @@ export function hurtFoe(f, o) {
   const lee = (S.g('leech') + (m?.leech || 0)) / 100; if (lee) P.hp = Math.min(S.life, P.hp + Math.min(d, f.max) * lee * .5);
   const ex = o.x ?? P.x, ez = o.z ?? P.z; let dx = f.x - ex, dz = f.z - ez; const l = Math.hypot(dx, dz) || 1; dx /= l; dz /= l;
   if (!o.dot) {
-    const y = 1.15 * f.sc; if (!o.lite || chance(.5)) fx.hitSpark(f.x - dx * .3, y, f.z - dz * .3, ec(el), dx, dz, crit); f.bleed(dx, dz, crit ? 7 : o.lite ? 2 : 4); fx.text(f.x, 2.2 * f.sc, f.z, fmt(d) + (crit ? '!' : ''), crit ? '#ffd84a' : TC[el], crit ? 25 : o.lite ? 15 : 18, { crit }); sfx(crit ? 'crit' : 'hit', o.lite ? .4 : .8);
+    const y = 1.15 * f.sc; if (!o.lite || chance(.5)) fx.hitSpark(f.x - dx * .3, y, f.z - dz * .3, ec(el), dx, dz, crit); f.bleed(dx, dz, crit ? 7 : o.lite ? 2 : 4); fx.text(f.x, 2.2 * f.sc, f.z, fmt(d) + (crit ? '!' : ''), crit ? '#ffd84a' : TC[el], crit ? 25 : o.lite ? 15 : 18, { crit }); sfx(crit ? 'crit' : 'hit', o.lite ? .55 : 1, f.x, f.z); if (HS[el]) sfx(HS[el], o.lite ? .5 : .9, f.x, f.z);
     if (crit) { gfx.shake = Math.max(gfx.shake, .28); G.stop = Math.max(G.stop, .035); }
     if (m?.manaHit) P.mp = Math.min(S.mana, P.mp + m.manaHit); if (crit) { const q = (m?.trig || 0) + (S.sp.has('fate') ? .15 : 0); if (q) for (let i = 1; i < 5; i++) if (i !== m?.slot || S.sp.has('fate')) P.cds[i] -= q; }
     if (o.knock) { const k = o.knock / f.mass; f.kv.x += dx * k; f.kv.z += dz * k; }
@@ -34,7 +35,7 @@ export function hurtFoe(f, o) {
   if (f.hp <= 0) { f.die(dx, dz, crit); if (m?.resetK && m.slot) P.cds[m.slot] = 0; if (m?.corpse) boomCorpse(f, m.corpse); if (S.sp.has('reaper') && chance(.35)) boomCorpse(f, .22); if (S.sp.has('frenzy')) { P.fren = Math.min(6, P.fren + 1); P.frenT = 4; P.stats(); } }
   return d;
 }
-function boomCorpse(f, k) { const x = f.x, z = f.z; fx.later(.12, () => { fx.explode(x, z, 2.8, 0x9be05a); sfx('boom', .6); for (const q of [...G.foes]) if (!q.dead && Math.hypot(q.x - x, q.z - z) < 2.8 + q.r) hurtFoe(q, { flat: f.max * k * (q.boss ? .3 : 1), el: 'chaos', x, z }); }); }
+function boomCorpse(f, k) { const x = f.x, z = f.z; fx.later(.12, () => { fx.explode(x, z, 2.8, 0x9be05a); sfx('boom', .6, x, z); for (const q of [...G.foes]) if (!q.dead && Math.hypot(q.x - x, q.z - z) < 2.8 + q.r) hurtFoe(q, { flat: f.max * k * (q.boss ? .3 : 1), el: 'chaos', x, z }); }); }
 export function nearFoe(x, z, r, not) { let b = null, bd = r; for (const f of G.foes) if (!f.dead && f !== not) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; b = f; } } return b; }
 
 // ---------- снаряды ----------
@@ -66,7 +67,7 @@ export function updateZones(dt) { for (let i = G.hz.length - 1; i >= 0; i--) { c
 // ---------- бочки, сундуки ----------
 export function breakIn(x, z, r) { let n = 0; for (const b of G.lvl.breaks) if (b.on && Math.hypot(b.x - x, b.z - z) < r + b.r) { smash(b); n++; } return n; }
 export function smash(b) {
-  b.on = false; G.lvl.dirty = true; if (b.solid) { G.lvl.removeSolid(b.solid); } sfx(b.chest ? 'chest' : 'wood'); fx.burst(b.x, .8, b.z, b.chest ? 26 : 14, { c: b.chest ? 0x7a5a34 : 0x5c4630, ad: 0, i: 1.1, ty: 2, sp: 7, s: .34, g: -18, l: .9, rs: 9 }); fx.smoke(b.x, .5, b.z, 4, 0x3a332c, 1.2, .8, 2);
+  b.on = false; G.lvl.dirty = true; if (b.solid) { G.lvl.removeSolid(b.solid); } sfx(b.chest ? 'chest' : 'wood', 1, b.x, b.z); fx.burst(b.x, .8, b.z, b.chest ? 26 : 14, { c: b.chest ? 0x7a5a34 : 0x5c4630, ad: 0, i: 1.1, ty: 2, sp: 7, s: .34, g: -18, l: .9, rs: 9 }); fx.smoke(b.x, .5, b.z, 4, 0x3a332c, 1.2, .8, 2);
   if (b.chest) { fx.light(b.x, 2.5, b.z, 0xffc860, 120, .8); fx.burst(b.x, 1, b.z, 30, { c: C.gold, sp: 6, s: .16, l: 1, g: -8, up: 2, i: 2.4 }); fx.ring(b.x, b.z, 3, C.gold, .5); const n = b.gold ? 5 : 3; for (let i = 0; i < n; i++) dropOne(b.x, b.z, b.gold ? 2.2 : 1.3, true); if (b.gold) dropSup(b.x, b.z); }
   else { if (chance(.12)) dropOne(b.x, b.z, .8); if (chance(.1)) G.P.gainFlask(.5); if (chance(.03)) G.onAmbush?.(b.x, b.z); }
 }
