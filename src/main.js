@@ -10,12 +10,12 @@ import { CLASSES, SKILLS, TREE, genItem } from './data.js';
 import { Foe } from './enemies.js'; import * as BLD from './build.js';
 import { derive } from './player.js';
 import { loadSave, newSave, store, enterZone, clearZone, tick, delta } from './game.js';
-import { ui, I, buildHud, bindKeys, closePanel, openPanel } from './ui.js';
+import { UI, ui, I, buildHud, bindKeys, closePanel, openPanel } from './ui.js';
 import { rnd, chance, angDiff, TAU } from './util.js';
 
 const $ = s => document.querySelector(s), DBG = new URLSearchParams(location.search); const SKEY = 'diabloid.set';
-G.set = Object.assign({ q: 'auto', snd: 1, mus: 1, shake: 1, vib: 1, salv: 0 }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch { return {}; } })());
-ui.applySet = () => { const o = G.set; try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch { } setSound(!!o.snd, !!o.mus); gfx.shakeOn = !!o.shake; const t = o.q === 'auto' ? null : +o.q; if (t !== null && t !== gfx.tier) { gfx.prScale = 1; setTier(t); } };
+G.set = Object.assign({ q: 'auto', snd: 1, mus: 1, shake: 1, vib: 1, salv: 0, ui: 1 }, (() => { try { return JSON.parse(localStorage.getItem(SKEY)); } catch { return {}; } })());
+ui.applySet = () => { const o = G.set; document.documentElement.style.setProperty('--u', UI[o.ui] || .76); ui.home?.(); try { localStorage.setItem(SKEY, JSON.stringify(o)); } catch { } setSound(!!o.snd, !!o.mus); gfx.shakeOn = !!o.shake; const t = o.q === 'auto' ? null : +o.q; if (t !== null && t !== gfx.tier) { gfx.prScale = 1; setTier(t); } };
 const fade = $('#fade'), wait = ms => new Promise(r => setTimeout(r, ms));
 let tit = null;
 async function through(a, b, fn) { fade.innerHTML = `<b></b><span></span>`; fade.children[0].textContent = a; fade.children[1].textContent = b; fade.classList.add('on'); await wait(380); await fn(); await wait(a ? 650 : 120); fade.classList.remove('on'); }

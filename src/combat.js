@@ -68,8 +68,8 @@ export function updateZones(dt) { for (let i = G.hz.length - 1; i >= 0; i--) { c
 export function breakIn(x, z, r) { let n = 0; for (const b of G.lvl.breaks) if (b.on && Math.hypot(b.x - x, b.z - z) < r + b.r) { smash(b); n++; } return n; }
 export function smash(b) {
   b.on = false; G.lvl.dirty = true; if (b.solid) { G.lvl.removeSolid(b.solid); } sfx(b.chest ? 'chest' : 'wood', 1, b.x, b.z); fx.burst(b.x, .8, b.z, b.chest ? 26 : 14, { c: b.chest ? 0x7a5a34 : 0x5c4630, ad: 0, i: 1.1, ty: 2, sp: 7, s: .34, g: -18, l: .9, rs: 9 }); fx.smoke(b.x, .5, b.z, 4, 0x3a332c, 1.2, .8, 2);
-  if (b.chest) { fx.light(b.x, 2.5, b.z, 0xffc860, 120, .8); fx.burst(b.x, 1, b.z, 30, { c: C.gold, sp: 6, s: .16, l: 1, g: -8, up: 2, i: 2.4 }); fx.ring(b.x, b.z, 3, C.gold, .5); const n = b.gold ? 5 : 3; for (let i = 0; i < n; i++) dropOne(b.x, b.z, b.gold ? 2.2 : 1.3, true); if (b.gold) dropSup(b.x, b.z); }
-  else { if (chance(.12)) dropOne(b.x, b.z, .8); if (chance(.1)) G.P.gainFlask(.5); if (chance(.03)) G.onAmbush?.(b.x, b.z); }
+  if (b.chest) { fx.light(b.x, 2.5, b.z, 0xffc860, 120, .8); fx.burst(b.x, 1, b.z, 30, { c: C.gold, sp: 6, s: .16, l: 1, g: -8, up: 2, i: 2.4 }); fx.ring(b.x, b.z, 3, C.gold, .5); const n = b.gold ? 2 : 1; for (let i = 0; i < n; i++) dropOne(b.x, b.z, b.gold ? 3.6 : 2.2, true); if (b.gold) dropSup(b.x, b.z); }
+  else { if (chance(.035)) dropOne(b.x, b.z, 1); if (chance(.1)) G.P.gainFlask(.5); if (chance(.03)) G.onAmbush?.(b.x, b.z); }
 }
 // ---------- добыча ----------
 export const ilvl = () => Math.max(1, Math.round((G.save.depth - 1) * 1.6 + 1 + G.save.lv * .25));
