@@ -4,11 +4,12 @@ import { gfx } from './gfx.js';
 import { Level, BIOMES } from './level.js';
 import { Player, derive } from './player.js';
 import { Foe, packFor, summon } from './enemies.js';
-import { updateShots, updateZones, updateLoot, dropOne, dropSup, put, ilvl, smash, luck } from './combat.js';
+import { updateShots, updateZones, updateLoot, dropOne, dropSup, dropInk, inkName, put, ilvl, smash, luck } from './combat.js';
 import { fx, C, G as GR } from './fx.js';
 import { sfx, mood } from './audio.js';
 import { CLASSES, SUPPORTS, ORBS, zoneFor, ZMODS, xpFor, genItem, salvage, RARITY, SKILLS, SOCKET_LV } from './data.js';
 import { initBuild, levelUp } from './build.js';
+import { INKS } from './stroke.js';
 import { rnd, irnd, pick, chance, dist, wpick, shuffle, clamp } from './util.js';
 
 // Каждый герой лежит под своим ключом: испорченная запись не заденет остальных
@@ -44,8 +45,8 @@ function wakePacks() { const P = G.P; for (let i = G.packs.length - 1; i >= 0; i
 // ---------- события ----------
 G.onKill = f => {
   const s = G.save, P = G.P, ml = mlvl(s.depth); s.kills++; const k = f.boss ? 1 : [1, 2, 6][f.rar]; const xb = (5 + 1.2 * Math.pow(ml, 1.55)) * f.t.xp * k * (f.sum ? .3 : 1) * (1 + P.S.g('xp') / 100); addXp(xb); P.hp = Math.min(P.S.life, P.hp + P.S.g('lifeKill')); P.mp = Math.min(P.S.mana, P.mp + P.S.g('manaKill') + 1); P.gainFlask(f.boss ? 3 : f.rar === 2 ? 1 : f.rar === 1 ? .3 : .11);
-  if (f.boss) { G.stop = .12; G.slowT = 1.3; mood.boss = false; G.boss = null; for (const o of G.foes) if (!o.dead && o !== f) { o.hp = 0; o.die(0, 0); } G.shots.length = 0; const first = s.depth > (s.bk || 0); if (first) { s.bk = s.depth; s.pts++; s.sp++; s.orbs.tear++; G.ui.feed('Слеза забвения', '#bfe6ff', 'heart-drop'); } for (let i = 0; i < 2; i++) dropOne(f.x, f.z, 5, true); put(f.x, f.z, { kind: 'item', it: genItem(ilvl() + 1, s.cls, chance(.4) ? 3 : 2) }); dropSup(f.x, f.z); put(f.x, f.z, { kind: 'orb', orb: 'crown', n: 1 }); put(f.x, f.z, { kind: 'orb', orb: 'chaos', n: 2 }); G.ui.banner('Победа', f.name + ' повержен.' + (first ? ' +1 очко умений и талантов' : ''), 3.4); setTimeout(() => sfx('level'), 1900); openPortal(); }
-  else { if (chance([.055, .2, 1][f.rar] * (f.sum ? .25 : 1))) dropOne(f.x, f.z, [1.5, 2.2, 4][f.rar], f.rar === 2); if (f.rar === 2) { if (chance(.05)) { s.orbs.tear++; G.ui.feed('Слеза забвения', '#bfe6ff', 'heart-drop'); } if (chance(.25)) dropOne(f.x, f.z, 2); if (chance(.16)) dropSup(f.x, f.z); G.stop = .06; } if (f.guardian) { G.ui.toast('Хранитель пал. Проход открыт', '#7fe0c0'); openPortal(); } }
+  if (f.boss) { G.stop = .12; G.slowT = 1.3; mood.boss = false; G.boss = null; for (const o of G.foes) if (!o.dead && o !== f) { o.hp = 0; o.die(0, 0); } G.shots.length = 0; const first = s.depth > (s.bk || 0); if (first) { s.bk = s.depth; s.pts++; s.sp++; s.orbs.tear++; G.ui.feed('Слеза забвения', '#bfe6ff', 'heart-drop'); } for (let i = 0; i < 2; i++) dropOne(f.x, f.z, 5, true); put(f.x, f.z, { kind: 'item', it: genItem(ilvl() + 1, s.cls, chance(.4) ? 3 : 2) }); dropSup(f.x, f.z); dropInk(f.x, f.z); put(f.x, f.z, { kind: 'orb', orb: 'crown', n: 1 }); put(f.x, f.z, { kind: 'orb', orb: 'chaos', n: 2 }); G.ui.banner('Победа', f.name + ' повержен.' + (first ? ' +1 очко умений и талантов' : ''), 3.4); setTimeout(() => sfx('level'), 1900); openPortal(); }
+  else { if (chance([.055, .2, 1][f.rar] * (f.sum ? .25 : 1))) dropOne(f.x, f.z, [1.5, 2.2, 4][f.rar], f.rar === 2); if (f.rar === 2) { if (chance(.05)) { s.orbs.tear++; G.ui.feed('Слеза забвения', '#bfe6ff', 'heart-drop'); } if (chance(.25)) dropOne(f.x, f.z, 2); if (chance(.16)) dropSup(f.x, f.z); if (chance(.05)) dropInk(f.x, f.z); G.stop = .06; } if (f.guardian) { G.ui.toast('Хранитель пал. Проход открыт', '#7fe0c0'); openPortal(); } }
   if (f.altar && --f.altar.left <= 0) altarNext(f.altar); if (G.foe === f) G.foe = null;
 };
 function openPortal() { if (G.portal) return; const e = G.lvl.exit; fx.later(.8, () => { const p = { x: e.wx, z: e.wz }; G.lvl.resolve(p, 2); G.portal = p; fx.ground(GR.portal, { ...p, r: 2.5, c: 0x4fe0b8, dur: Infinity }); fx.ground(GR.rune, { ...p, r: 3.3, c: 0x4fe0b8, dur: Infinity, a: .7 }); fx.light(p.x, 3, p.z, 0x4fe0b8, 160, 1.2); G.lvl.lights.push({ x: p.x, y: 2.4, z: p.z, color: new gfx.heroLight.color.constructor(0x4fe0b8), int: 1.6, ph: 0 }); fx.ring(p.x, p.z, 6, 0x4fe0b8, .8, 2); sfx('portal', 1, p.x, p.z); }); }
@@ -62,6 +63,7 @@ export function scrap(it) { const [o, n] = salvage(it); G.save.orbs[o] += n; con
 G.take = l => {
   const s = G.save; if (l.kind === 'orb') { s.orbs[l.orb] += l.n; G.ui.feed(ORBS[l.orb].s + (l.n > 1 ? ` ×${l.n}` : ''), ORBS[l.orb].c, ORBS[l.orb].icon); sfx('orb'); store(); return true; }
   if (l.kind === 'sup') { const r = s.sup[l.sup] || 0, S = SUPPORTS[l.sup]; if (r >= 5) { s.orbs.crown++; G.ui.feed('Венец (камень уже предельный)', ORBS.crown.c, 'crystal-growth'); } else { s.sup[l.sup] = r + 1; G.ui.feed(`Камень «${S.n}»` + (r ? `, ранг ${r + 1}` : ''), '#7fe0c0', S.icon); if (!r) { G.ui.badge('skills'); if (!s.seen.sup) { s.seen.sup = 1; G.ui.toast('Камень поддержки! Вставьте его в умение', '#7fe0c0'); } } } sfx('orb'); store(); return true; }
+  if (l.kind === 'ink') { s.inks[l.ink] = 1; G.ui.feed(inkName(l.ink), INKS[l.ink].c, 'quill-ink'); G.ui.badge('skills'); if (!s.seen.ink) { s.seen.ink = 1; setTimeout(() => G.save === s && G.ui.toast('Чернила для росчерка. Откройте «Умения»', '#7fe0c0'), 3200); } sfx('orb'); store(); return true; }
   const it = l.it;
   if (it.r <= G.set.salv - 1 && (it.slot === 'ring' ? s.eq.ring && s.eq.ring2 : s.eq[it.slot])) { const [o, n] = salvage(it); if (n) { s.orbs[o] += n; G.ui.feed(`Разобрано: +${n} ${ORBS[o].s}`, '#a89f8c', ORBS[o].icon); } sfx('pick'); return true; }
   if (s.bag.length >= BAG) { G.ui.toast('Сумка полна. Разберите лишнее', '#ff8a6a'); return false; } s.bag.push(it); it.nu = 1; const d = delta(it, autoSlot(it)); const up = d.dps + d.ehp > 4; G.ui.feed(it.name, RARITY[it.r].c, it.icon, up); if (up) { G.ui.badge('bag'); if (!s.seen.bag) { s.seen.bag = 1; G.ui.toast('Находка лучше надетой. Откройте сумку, чтобы надеть'); } } sfx('pick'); G.ui.dirty = true; store(); return true;

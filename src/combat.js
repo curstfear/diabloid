@@ -5,6 +5,7 @@ import { fx, C, G as GR } from './fx.js';
 import { sfx } from './audio.js';
 import { rnd, irnd, pick, chance, clamp, dist, angDiff, TAU, wpick, fmt, shuffle } from './util.js';
 import { genItem, SUPPORTS, RARITY, ORBS, salvage, SKILLS } from './data.js';
+import { INKS } from './stroke.js';
 
 const TC = { phys: '#efe3cb', fire: '#ff9a4a', cold: '#9adcff', light: '#c3caff', chaos: '#a6ff7a' };
 const EK = { phys: 'physD', fire: 'fireD', cold: 'coldD', light: 'lightD', chaos: 'physD' };
@@ -50,7 +51,7 @@ export function updateShots(dt) {
     drawShot(s, dt); if (end) { const at = G.shots.indexOf(s); if (at >= 0) G.shots.splice(at, 1); if (s.boom) s.boom(s.x, s.z); else if (s.t < s.life) fx.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 6, { c: s.c, sp: 4, s: .22, l: .3 }); } }
 }
 const nearFoeNot = (x, z, r, set) => { let b = null, bd = r; for (const f of G.foes) if (!f.dead && !set.has(f)) { const d = Math.hypot(f.x - x, f.z - z); if (d < bd) { bd = d; b = f; } } return b; };
-function drawShot(s, dt) {
+export function drawShot(s, dt) {
   const { x, y, z, c } = s, dx = Math.sin(s.dir), dz = Math.cos(s.dir);
   if (s.kind === 'arrow') { fx.ribbon([{ x: x - dx * Math.min(2.6, s.t * s.sp), y, z: z - dz * Math.min(2.6, s.t * s.sp) }, { x: x - dx, y, z: z - dz }, { x, y, z }], .2, c, .9, 2); fx.dot(x, y, z, .5, c, .9); }
   else if (s.kind === 'wave') { const P = []; for (let i = 0; i <= 10; i++) { const a = s.dir + (i / 10 - .5) * 2.2; P.push({ x: x - dx * .9 + Math.sin(a) * 1.1, y, z: z - dz * .9 + Math.cos(a) * 1.1 }); } fx.strip(P, .55, c, 1 - s.t / s.life * .7, 1.7); }
@@ -79,7 +80,9 @@ export function dropOne(x, z, q = 1, sure) {
   if (t === 'orb') put(x, z, { kind: 'orb', orb: wpick({ spark: 6, chaos: 3 + q, crown: .8 * q }), n: 1 }); else if (t === 'sup') dropSup(x, z); else put(x, z, { kind: 'item', it: genItem(ilvl(), G.save.cls, sure && r === 0 ? 1 : r) });
 }
 export function dropSup(x, z) { const all = Object.keys(SUPPORTS), un = all.filter(s => !G.save.sup[s]), up = all.filter(s => (G.save.sup[s] || 0) < 5); const id = un.length && chance(.75) ? pick(un) : pick(up.length ? up : all); put(x, z, { kind: 'sup', sup: id }); }
-export function put(x, z, o) { const a = rnd(TAU), d = rnd(.7, 2.1), p = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d }; G.lvl.resolve(p, .4); for (let i = 0; i < 24 && !G.lvl.canGo(p.x, p.z); i++) { const q = rnd(TAU), e = .5 + i * .15; p.x = x + Math.cos(q) * e; p.z = z + Math.sin(q) * e; } if (!G.lvl.canGo(p.x, p.z)) { p.x = G.P.x; p.z = G.P.z; } const r = o.kind === 'item' ? o.it.r : o.kind === 'sup' ? 4 : 5; const c = r < 4 ? RARITY[r].c : r === 4 ? '#7fe0c0' : ORBS[o.orb].c; G.loot.push({ ...o, x0: x, z0: z, x: p.x, z: p.z, t: 0, r, c, label: o.kind === 'item' ? o.it.name : o.kind === 'sup' ? SUPPORTS[o.sup].n : ORBS[o.orb].s, hex: parseInt(c.slice(1), 16) }); if (r >= 2) sfx('drop' + (r === 3 ? 3 : r === 2 ? 2 : 1)); if (r === 3) { fx.light(p.x, 3, p.z, 0xff7a2a, 140, 1); gfx.shake = Math.max(gfx.shake, .3); } }
+export const inkName = k => k === 'abyss' ? INKS[k].n : INKS[k].n + ' чернила';
+export function dropInk(x, z) { const s = G.save, n = Object.keys(INKS).filter(k => !s.inks[k] && !G.loot.some(l => l.ink === k)); if (n.length) put(x, z, { kind: 'ink', ink: pick(n) }); }
+export function put(x, z, o) { const a = rnd(TAU), d = rnd(.7, 2.1), p = { x: x + Math.cos(a) * d, z: z + Math.sin(a) * d }; G.lvl.resolve(p, .4); for (let i = 0; i < 24 && !G.lvl.canGo(p.x, p.z); i++) { const q = rnd(TAU), e = .5 + i * .15; p.x = x + Math.cos(q) * e; p.z = z + Math.sin(q) * e; } if (!G.lvl.canGo(p.x, p.z)) { p.x = G.P.x; p.z = G.P.z; } const r = o.kind === 'item' ? o.it.r : o.kind === 'sup' ? 4 : 5; const c = o.ink ? INKS[o.ink].c : r < 4 ? RARITY[r].c : r === 4 ? '#7fe0c0' : ORBS[o.orb].c; G.loot.push({ ...o, x0: x, z0: z, x: p.x, z: p.z, t: 0, r, c, label: o.kind === 'item' ? o.it.name : o.kind === 'sup' ? SUPPORTS[o.sup].n : o.ink ? inkName(o.ink) : ORBS[o.orb].s, hex: parseInt(c.slice(1), 16) }); if (r >= 2) sfx('drop' + (r === 3 ? 3 : r === 2 ? 2 : 1)); if (r === 3) { fx.light(p.x, 3, p.z, 0xff7a2a, 140, 1); gfx.shake = Math.max(gfx.shake, .3); } }
 export function updateLoot(dt) {
   const P = G.P; for (let i = G.loot.length - 1; i >= 0; i--) { const l = G.loot[i]; l.t += dt; const k = Math.min(1, l.t / .45), x = l.x0 + (l.x - l.x0) * k, z = l.z0 + (l.z - l.z0) * k, y = .25 + Math.sin(k * Math.PI) * 1.7 + (k >= 1 ? Math.sin(G.t * 3 + i) * .06 : 0); l.cx = x; l.cy = y; l.cz = z; const big = l.r >= 2; fx.dot(x, y, z, big ? .9 : .55, l.hex, .9); if (l.r >= 1) fx.dot(x, y, z, big ? .8 : .45, 0xffffff, .7, 3, 1.2, G.t); if (big && k >= 1) { const h = l.r === 3 ? 9 : l.r === 5 ? 2 : 4.5; fx.ribbon([{ x, y: 0, z }, { x, y: h * .5, z }, { x, y: h, z }].reverse(), l.r === 3 ? .5 : .28, l.hex, .75, 1.4); if (chance(dt * 6)) fx.p({ x: x + rnd(-.3, .3), y: .2, z: z + rnd(-.3, .3), vy: rnd(1, 2.4), c: l.hex, s: .14, l: 1 }); }
     if (l.t > .5 && P.hp > 0) { const d = Math.hypot(P.x - l.x, P.z - l.z); if (d < 1.7 && !(l.full && G.t - l.full < 2)) { if (G.take(l)) { G.loot.splice(i, 1); fx.burst(x, y, z, 7, { c: l.hex, sp: 3, s: .16, l: .4 }); } else l.full = G.t; } } }

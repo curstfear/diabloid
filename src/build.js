@@ -1,4 +1,5 @@
 // Билд героя: очки умений и ранги, мутации, боевые слоты, характеристики, сброс
+import { STROKE, strokeOf, strokeMods } from './stroke.js';
 import { SKILLS, SUPPORTS, SOCKET_LV, supportMods, TREE, CLASSES } from './data.js';
 
 export const MAX_RANK = 20, MUT_RANK = [5, 12], ATTR_PER_LV = 3, SLOTS_N = 4;
@@ -47,7 +48,7 @@ export const rankMul = r => .82 + .09 * (Math.max(1, r) - 1); // множите�
 const ADD = ['proj', 'cdr', 'leech', 'cull', 'corpse', 'chain', 'crit', 'critX', 'pen', 'freeze'], MULT = ['more', 'area', 'cost', 'dur'];
 export function skillMods(s, id) {
   const list = (s.sock[id] || []).filter((_, k) => s.lv >= SOCKET_LV[k]), m = supportMods(list, s.sup); const r = rank(s, id); m.more *= rankMul(r); m.cost *= 1 + .03 * (Math.max(1, r) - 1);
-  (s.mut?.[id] || []).forEach((x, k) => { if (x == null || r < MUT_RANK[k]) return; for (const [q, v] of Object.entries(MUT[id][x].m)) if (MULT.includes(q)) m[q] *= v; else if (ADD.includes(q)) m[q] += v; else if (q === 'el') { if (!m.elS) m.el = v; } else if (q === 'ail') m.ail = Math.max(m.ail, v); else m[q] = (m[q] || 0) + v; }); return m;
+  (s.mut?.[id] || []).forEach((x, k) => { if (x == null || r < MUT_RANK[k]) return; for (const [q, v] of Object.entries(MUT[id][x].m)) if (MULT.includes(q)) m[q] *= v; else if (ADD.includes(q)) m[q] += v; else if (q === 'el') { if (!m.elS) m.el = v; } else if (q === 'ail') m.ail = Math.max(m.ail, v); else m[q] = (m[q] || 0) + v; }); const c = STROKE[id] && strokeOf(s, id, r); return c ? strokeMods(m, c) : m;
 }
 // ---------- действия. Возвращают true, если получилось; *Why даёт причину отказа ----------
 export function rankWhy(s, id) { const k = skill(s, id), r = rank(s, id); return r >= MAX_RANK ? 'Предел' : s.lv < (k.lv || 0) ? `С уровня ${k.lv}` : s.sp < 1 ? 'Нет очков' : null; }
@@ -64,6 +65,6 @@ export function reset(s, what) { // 'sk' | 'attr' | 'tree'; цена 1 слез�
 }
 export function levelUp(s) { s.pts++; s.sp++; s.ap += ATTR_PER_LV; }
 export function initBuild(s) { // новый герой или сохранение старой версии
-  s.orbs.tear ??= 0; if (s.sk) return s; const K = SKILLS[s.cls]; s.sk = { [K[0].id]: 1, [K[1].id]: 1 }; s.mut = {}; s.load = [K[1].id, null, null, null]; s.attr = { str: 0, dex: 0, int: 0, vit: 0 }; s.ap = (s.lv - 1) * ATTR_PER_LV; s.sp = s.lv; if (s.lv > 1) s.orbs.tear += 2;
+  s.orbs.tear ??= 0; s.str ??= {}; s.inks ??= {}; s.veins ??= []; if (s.sk) return s; const K = SKILLS[s.cls]; s.sk = { [K[0].id]: 1, [K[1].id]: 1 }; s.mut = {}; s.load = [K[1].id, null, null, null]; s.attr = { str: 0, dex: 0, int: 0, vit: 0 }; s.ap = (s.lv - 1) * ATTR_PER_LV; s.sp = s.lv; if (s.lv > 1) s.orbs.tear += 2;
   for (let i = 2; i < 5; i++) if (s.lv >= K[i].lv && s.sp > 0) { s.sk[K[i].id] = 1; s.load[i - 1] = K[i].id; s.sp--; } return s;
 }
