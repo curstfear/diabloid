@@ -36,7 +36,7 @@ const GAP = { hit: .04, crit: .06, step: .16, stepg: .16, swing: .06, boom: .07,
 const MAXV = { hit: 4, crit: 3, bones: 4, boom: 4, slam: 4, step: 2, stepg: 2, roar: 2, spark: 4, wake: 1, ui: 2, swing: 3, orb: 3, drop2: 3 }, FIX = { drop3: 1, level: 1, bell: 1, die: 1, bossDie: 1, heart: 1 }, DUCK = { roarBoss: .5, level: .45, drop3: .35, bell: .4, die: .3, bossDie: .4, cry: .7, roar: .75 };
 const ALL = 26;
 export function sfx(n, v = 1, x, z) {
-  if (!ac || !snd.on || !meta || ac.state !== 'running') return; if (n === 'step' && mood.biome === 'grave' && meta.sfx.stepg) n = 'stepg';
+  if (!ac || !snd.on || !meta || ac.state !== 'running') return; if (n === 'step' && (mood.amb || mood.biome) === 'grave' && meta.sfx.stepg) n = 'stepg';
   const d = meta.sfx[n], s = d && bufs[d.f]; if (!s) return; const t = ac.currentTime; if (last[n] !== undefined && t - last[n] < (GAP[n] ?? .03)) return;
   let g = v, pan = 0; if (x !== undefined && G.P) { const dx = x - G.P.x, dz = z - G.P.z, r = Math.hypot(dx, dz); if (r > 34) return; const q = Math.max(0, r - 5) / 10; g /= 1 + q * q; pan = clamp((dx - dz) * .7071 / 13, -1, 1) * .75; } if (g < .02) return;
   last[n] = t; for (let i = voices.length - 1; i >= 0; i--) if (voices[i].end <= t) voices.splice(i, 1);
@@ -53,7 +53,7 @@ function drop(v, t) { voices.splice(voices.indexOf(v), 1); try { v.a.gain.setTar
 // ---------- фон области ----------
 let amb = null, ambK = null;
 function ambience() {
-  const k = snd.on && meta?.amb[mood.biome] ? mood.biome : null; if (k === ambK) return; ambK = k; const old = amb; amb = null; if (old) { to(old.g.gain, 0, .5); old.o.stop(ac.currentTime + 2.5); } if (!k) return;
+  const q = mood.amb || mood.biome, k = snd.on && meta?.amb[q] ? q : null; if (k === ambK) return; ambK = k; const old = amb; amb = null; if (old) { to(old.g.gain, 0, .5); old.o.stop(ac.currentTime + 2.5); } if (!k) return;
   lo(`sfx/amb_${k}.mp3`).then(b => { if (ambK !== k) return; const [s, len] = meta.amb[k], off = mark(b), o = ac.createBufferSource(), g = node(0, am); o.buffer = b; o.loop = true; o.loopStart = s + off; o.loopEnd = s + off + len; o.connect(g); o.start(0, s + off + Math.random() * len); to(g.gain, 1, 1.2); o.onended = () => g.disconnect(); amb = { o, g }; }).catch(() => { });
 }
 

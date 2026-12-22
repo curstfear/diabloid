@@ -10,6 +10,11 @@ export const BIOMES = {
   grave: { ground: 'grave', out: true, gore: .5, sun: 0x9fc0ea, sunI: 1.5, hemi: [0x7f9cc0, 0x1c1a16, .62], hero: [0xffc48a, 30], fog: 0x0b1218, fogD: .014, torch: 0xffa040, wall: [1, 1, 1], ember: [0, 0, 0], sh: [.8, .98, 1.16], li: [1.06, 1.01, .93], mist: [.36, .48, .58, .15], expo: 1.3 },
   crypt: { ground: 'crypt', sun: 0x8fb5a8, shaft: 0x8a9aa0, sunI: .55, hemi: [0x6d8a8c, 0x171310, .5], hero: [0xffbe80, 38], fog: 0x040707, fogD: .012, torch: 0xff8a30, wall: [.95, 1, .97], ember: [0, 0, 0], sh: [.82, 1.02, 1.04], li: [1.08, 1, .9], mist: [.3, .42, .38, .1], expo: 1.35 },
   abyss: { ground: 'abyss', sun: 0xc4b4c4, shaft: 0xa04a2c, sunI: .75, hemi: [0x5c6076, 0x451408, .5], hero: [0xffd0a8, 34], fog: 0x120504, fogD: .013, torch: 0xff5a1c, wall: [.74, .68, .68], ember: [.06, .01, .003], sh: [1.06, .9, .95], li: [1.08, .98, .88], mist: [.5, .16, .08, .13], expo: 1.25 },
+  marsh: { ground: 'grave', out: true, mus: 'grave', gt: [.62, .82, .48], gore: .6, sun: 0xa8d890, sunI: 1.25, hemi: [0x86a878, 0x1a2010, .62], hero: [0xffc890, 32], fog: 0x0b1408, fogD: .021, torch: 0xb8ff5a, wall: [.86, 1, .78], ember: [0, 0, 0], sh: [.84, 1.08, .8], li: [1.04, 1.04, .84], mist: [.34, .52, .2, .27], expo: 1.3 },
+  snow: { ground: 'grave', out: true, mus: 'grave', gt: [1.5, 1.75, 2.1], gore: .5, sun: 0xc8dcff, sunI: 1.5, hemi: [0xa8c0e0, 0x2c3440, .62], hero: [0xffd0a0, 28], fog: 0x18222e, fogD: .02, torch: 0xffa850, wall: [.95, 1.05, 1.2], ember: [0, 0, 0], sh: [.84, .98, 1.2], li: [1.02, 1.02, 1.02], mist: [.62, .72, .86, .22], expo: 1.2 },
+  frost: { ground: 'crypt', mus: 'crypt', gt: [.92, 1.12, 1.45], sun: 0xa8d0ff, shaft: 0x9ac4e8, sunI: .85, hemi: [0x86a8cc, 0x182434, .6], hero: [0xffcfa0, 34], fog: 0x060d16, fogD: .014, torch: 0x6cc4ff, wall: [.82, 1, 1.26], ember: [0, .004, .012], sh: [.78, .98, 1.22], li: [1, 1.02, 1.04], mist: [.5, .68, .9, .17], expo: 1.35 },
+  void: { ground: 'abyss', mus: 'abyss', gt: [.82, .66, 1.02], lava: [1.5, .3, 3.2], sun: 0xb49ae0, shaft: 0x7a4ab0, sunI: .8, hemi: [0x6c5c90, 0x220a38, .55], hero: [0xffd0b8, 34], fog: 0x0a0414, fogD: .015, torch: 0xb468ff, wall: [.76, .66, .92], ember: [.022, .004, .05], sh: [.98, .84, 1.16], li: [1.04, .96, 1.02], mist: [.38, .16, .56, .16], expo: 1.32 },
+  town: { ground: 'grave', out: true, mus: 'title', gt: [1.12, 1, .82], gore: .15, sun: 0xb0b8d8, sunI: 1.35, hemi: [0x98a0b8, 0x2a2016, .7], hero: [0xffc890, 30], fog: 0x0e1016, fogD: .013, torch: 0xffa040, wall: [1, .97, .92], ember: [0, 0, 0], sh: [.9, .96, 1.1], li: [1.1, 1, .88], mist: [.42, .42, .46, .1], expo: 1.35 },
 };
 const AOS = N * 6;
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _p = new THREE.Vector3(), _s = new THREE.Vector3();
@@ -19,7 +24,7 @@ export class Level {
     this.b = BIOMES[biome]; this.biome = biome; this.opt = opt; this.g = new Uint8Array(N * N); this.seen = new Uint8Array(N * N); this.rooms = []; this.solids = new Map(); this.lights = []; this.flames = []; this.breaks = []; this.spots = []; this.inst = {}; this.group = new THREE.Group(); this.occ = []; this.stains = [];
     this.tor = shuffle(['t_chair', 't_guillotine', 't_rack', 't_gallows', 't_spikechair', 't_maiden', 't_cross', 't_cage', 't_stocks', 't_gibbet', 't_crane']).slice(0, 4); this.dead = shuffle(['c_corpse_A', 'c_corpse_B', 'c_corpse_D', 'c_corpse_K']).slice(0, 2).concat('c_corpse_C'); this.pole = shuffle(['c_spikehead', 'c_spikeheads', 'c_spikeskulls', 'c_spikeskull']).slice(0, 2);
     this.flow = new Uint16Array(M * M); this.subBlock = new Uint8Array(M * M); this.queue = new Int32Array(M * M);
-    if (opt.title) this.genTitle(); else if (opt.boss) this.genBoss(); else this.gen();
+    if (opt.title) this.genTitle(); else if (opt.town) this.genTown(); else if (opt.boss) this.genBoss(); else this.gen();
     this.start = this.rooms[0]; this.exit = this.rooms[this.exitI];
     this.buildGround(); this.b.out ? this.decorOut() : this.decorIn(); for (const r of this.rooms) this.furnish(r);
     this.buildSubs(); this.applyMood(); this.buildStains(); this.buildAO(); this.buildShafts(); this.buildFlames(); this.buildMist(); gfx.scene.add(this.group);
@@ -44,12 +49,13 @@ export class Level {
     for (let i = 0; i < 4; i++) { const o = pick(base); if (!o) break; const r = this.tryRoom(o, irnd(3, 4) + (kinds[i] === 'altar' ? 1 : 0), irnd(3, 4) + (kinds[i] === 'altar' ? 1 : 0)); if (r) { this.corridor(o, r); this.push(r, kinds[i]); } }
   }
   genBoss() { const c = N >> 1; const a = this.push({ x: c - 2, z: c + 6, w: 4, h: 4, cx: c, cz: c + 8 }, 'start'); const b = this.push({ x: c - 4, z: c - 5, w: 9, h: 9, cx: c, cz: c - 1, big: true }, 'boss'); this.corridor(a, b); this.exitI = 1; }
+  genTown() { const c = N >> 1; this.push({ x: c - 4, z: c - 4, w: 9, h: 9, cx: c, cz: c, big: true }, 'town'); this.exitI = 0; }
   genTitle() { const c = N >> 1; this.push({ x: c - 3, z: c - 3, w: 6, h: 6, cx: c, cz: c }, 'title'); this.exitI = 0; }
 
   // ---------- размещение ----------
   put(type, x, z, rot = 0, sc = 1, y = 0, solid = 0) {
     if (!A.props[type]) { console.warn('нет модели', type); return; } _e.set(0, rot, 0); _q.setFromEuler(_e); const s = Array.isArray(sc) ? _s.set(...sc) : _s.set(sc, sc, sc);
-    const it = { m: new THREE.Matrix4().compose(_p.set(x, y, z), _q, s), x, z, on: true, type }; (this.inst[type] ||= { list: [], mesh: null }).list.push(it); if (solid) it.solid = this.addSolid(x, z, solid); return it; }
+    const it = { m: new THREE.Matrix4().compose(_p.set(x, y, z), _q, s), x, z, on: true, type, rot }; (this.inst[type] ||= { list: [], mesh: null }).list.push(it); if (solid) it.solid = this.addSolid(x, z, solid); return it; }
   key(x, z) { return this.ci(x) * 1000 + this.ci(z); }
   addSolid(x, z, r) { const s = { x, z, r }; const q = r + 1.4; for (let i = this.ci(x - q); i <= this.ci(x + q); i++) for (let j = this.ci(z - q); j <= this.ci(z + q); j++) { const k = i * 1000 + j; let a = this.solids.get(k); if (!a) this.solids.set(k, a = []); if (!a.includes(s)) a.push(s); } return s; }
   removeSolid(s) { s.r = -99; }
@@ -61,13 +67,13 @@ export class Level {
     for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { let near = false; for (let b = -pad; b <= pad && !near; b++) for (let a = -pad; a <= pad; a++) if (this.at(i + a, j + b)) { near = true; break; } if (!near) continue;
       const x = this.wx(i) - 2, z = this.wx(j) - 2; for (const [a, b] of [[0, 0], [4, 0], [0, 4], [4, 4]]) { P.push(x + a, 0, z + b); U.push((x + a) / gs, -(z + b) / gs); } I.push(n, n + 2, n + 1, n + 1, n + 2, n + 3); n += 4; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
-    this.ground = new THREE.Mesh(g, groundMaterial(this.b.ground, this.aoTex = new THREE.DataTexture(new Uint8Array(AOS * AOS).fill(255), AOS, AOS, THREE.RedFormat), N * CELL)); this.ground.receiveShadow = true; this.group.add(this.ground);
+    this.ground = new THREE.Mesh(g, groundMaterial(this.b.ground, this.aoTex = new THREE.DataTexture(new Uint8Array(AOS * AOS).fill(255), AOS, AOS, THREE.RedFormat), N * CELL, this.b)); this.ground.receiveShadow = true; this.group.add(this.ground);
   }
   edges(fn) { for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) if (this.at(i, j)) { const x = this.wx(i), z = this.wx(j); if (!this.at(i, j - 1)) fn(x, z - 2, 0, 0, 1, true, i, j); if (!this.at(i - 1, j)) fn(x - 2, z, Math.PI / 2, 1, 0, true, i, j); if (!this.at(i, j + 1)) fn(x, z + 2, Math.PI, 0, -1, false, i, j); if (!this.at(i + 1, j)) fn(x + 2, z, -Math.PI / 2, -1, 0, false, i, j); } }
   decorIn() {
-    let k = 0; const ab = this.biome === 'abyss', corners = new Map();
+    let k = 0; const ab = this.b.ground === 'abyss', corners = new Map();
     this.edges((x, z, r, nx, nz, back) => {
-      const type = back ? wpick({ wall: 10, wall_cracked: 1.5, wall_arched: 2, wall_gated: ab ? 2 : 1, wall_broken: ab ? 2 : 0 }) : 'wall_low';
+      const type = back ? wpick({ wall: 10, wall_cracked: 1.5, wall_arched: 2, wall_broken: ab ? 2 : 0 }) : 'wall_low';
       this.put(type, x, z, r, 1); k++;
       for (const s of [-2, 2]) { const px = x + (nz ? s : 0), pz = z + (nx ? s : 0), key = px + ',' + pz; const c = corners.get(key) || { x: px, z: pz, a: 0, b: 0, back: 0 }; if (nx) c.a++; else c.b++; if (back) c.back++; corners.set(key, c); }
       if (!back) return;
@@ -84,7 +90,7 @@ export class Level {
     for (const c of corners.values()) if (c.a && c.b) this.put(c.back ? 'pillar' : 'pillar_low', c.x, c.z, 0, [1.02, c.back ? 1.03 : 1, 1.02]);
   }
   decorOut() {
-    this.edges((x, z, r, nx, nz, back) => { if (chance(.78)) this.put(chance(.25) ? 'h_fence_broken' : 'h_fence', x, z, r, 1); else if (back) this.put('h_fence_pillar', x + (nz ? 2 : 0), z + (nx ? 2 : 0), 0, 1); });
+    this.edges((x, z, r) => this.put(chance(.16) ? 'h_fence_broken' : 'h_fence', x, z, r, 1)); // ограда стоит на каждой границе: где её нет, там можно пройти
     for (let j = 1; j < N - 1; j++) for (let i = 1; i < N - 1; i++) { if (this.at(i, j)) continue; let d = 9, front = false; for (let b = -3; b <= 3; b++) for (let a = -3; a <= 3; a++) if (this.at(i + a, j + b)) { const q = Math.max(Math.abs(a), Math.abs(b)); if (q < d) d = q; if (a < 0 && b <= 0 || b < 0 && a <= 0) front = true; } if (d > 3) continue;
       const x = this.wx(i), z = this.wx(j), ox = rnd(-1, 1), oz = rnd(-1, 1);
       if (d === 1) { if (chance(.5)) this.grave(x + ox, z + oz, rnd(-.3, .3) + (chance(.5) ? 0 : Math.PI / 2)); else if (chance(front ? .25 : .6)) this.put(pick(['h_tree_dead_large', 'h_tree_dead_medium', 'h_tree_dead_small']), x + ox, z + oz, rnd(TAU), rnd(1, 1.6)); }
@@ -117,10 +123,10 @@ export class Level {
   furnish(r) {
     const out = this.b.out, hw = r.w * 2 - 2, hh = r.h * 2 - 2; const free = (x, z, m = 1.2) => this.floorAt(x - m, z - m) && this.floorAt(x + m, z + m) && this.floorAt(x + m, z - m) && this.floorAt(x - m, z + m);
     const ox = r.wx + (r.w % 2 ? 0 : -2), oz = r.wz + (r.h % 2 ? 0 : -2); r.wx = ox; r.wz = oz;
-    if (r.kind === 'title') { this.titleDecor(r); return; }
+    if (r.kind === 'title') { this.titleDecor(r); return; } if (r.kind === 'town') { this.townDecor(r); return; }
     if (r.kind === 'boss') { for (let i = 0; i < 8; i++) { const a = i / 8 * TAU + .39, x = ox + Math.cos(a) * 12.5, z = oz + Math.sin(a) * 12.5; if (out) { this.put('h_shrine', x, z, 0, 1.3, 0, .8); this.flame(x, 3.3, z, 1.2); } else { this.put('column', x, z, 0, [1.5, 1.8, 1.5], 0, .8); this.flame(x, 2.9, z, 1.6); } this.light(x, 3.6, z, this.b.torch, 1.2); const b = a + .39, u = ox + Math.cos(b) * 13.6, v = oz + Math.sin(b) * 13.6; this.put(i % 4 === 1 ? 'c_flesh' : i % 2 ? 'c_pile' : pick(this.pole), u, v, rnd(TAU), i % 4 === 1 ? 1.2 : 1, 0, .5); this.stain(u, v, 2.4); if (i % 2) { const q = rnd(3, 9); this.stain(ox + Math.cos(b) * q, oz + Math.sin(b) * q, rnd(1.6, 3)); this.put(pick(this.dead), ox + Math.cos(a) * 11, oz + Math.sin(a) * 11, rnd(TAU), 1); } } if (out) this.put('h_crypt', ox, oz - 15.5, 0, 1.2, 0, 4); }
     else if (r.w >= 5 && r.h >= 5 && !out && chance(.75)) { for (const a of [-1, 1]) for (const b of [-1, 1]) { const x = ox + a * hw * .5, z = oz + b * hh * .5; this.put(chance(.4) ? 'pillar_decorated' : 'pillar', x, z, 0, 1, 0, 1); } }
-    else if (out && r.kind === 'fight') { if (chance(.4)) { this.put('h_crypt', ox, oz, pick([0, Math.PI / 2]), .8, 0, 2.9); this.addSolid(ox, oz + 1.5, 2.4); this.addSolid(ox, oz - 1.5, 2.4); this.addSolid(ox + 1.5, oz, 2.2); this.addSolid(ox - 1.5, oz, 2.2); r.blocked = true; } else for (let i = 0; i < 7; i++) { const a = irnd(-2, 2) * 3.2, b = irnd(-2, 2) * 3.4, x = ox + a, z = oz + b; if (free(x, z) && !this.hitSolid(x, z, 1)) { this.grave(x, z, 0); this.addSolid(x, z, .7); } } }
+    else if (out && r.kind === 'fight') { if (chance(.4)) { this.put('h_crypt', ox, oz, pick([0, Math.PI / 2]), .8); r.blocked = true; const t = this.inst.h_crypt.list.at(-1).rot ? 1 : 0, S = (a, b, q) => this.addSolid(ox + (t ? b : a), oz + (t ? a : b), q); for (const b of [-1, 0, 1]) S(0, b, 2.2); for (const a of [-1, 1]) for (const b of [-1, 1]) S(a * 1.8, b * 2.6, .55); } else for (let i = 0; i < 7; i++) { const a = irnd(-2, 2) * 3.2, b = irnd(-2, 2) * 3.4, x = ox + a, z = oz + b; if (free(x, z) && !this.hitSolid(x, z, 1)) { this.grave(x, z, 0); this.addSolid(x, z, .7); } } }
     const cnt = r.w * r.h / 9 | 0;
     for (let i = 0; i < cnt; i++) { const x = ox + rnd(-hw, hw), z = oz + rnd(-hh, hh); if (!free(x, z)) continue; { const t = Math.random(); if (t < .5) this.put(pick(['h_bone_A', 'h_bone_B', 'h_bone_C', 'h_ribcage', 'h_skull']), x, z, rnd(TAU), rnd(.9, 1.15), .08); else { this.stain(x, z, rnd(1.1, 2.2)); if (t < .78) { this.put(pick(this.dead), x, z, rnd(TAU), rnd(.95, 1.05)); if (chance(.4)) this.put('c_guts', x + .5, z + .4, rnd(TAU), 1); } else for (let q = 0; q < 2; q++) this.put(pick(['c_arm', 'c_leg', 'c_hand', 'c_guts', 'c_heart', 'c_head']), x + rnd(-.8, .8), z + rnd(-.8, .8), rnd(TAU), 1); } } if (chance(.4) && !out && r.kind !== 'boss') this.put('floor_tile_small_weeds_A', x + 1, z, rnd(TAU), 1, -.04); }
     if (r.kind === 'fight' || r.kind === 'exit') {
@@ -135,6 +141,24 @@ export class Level {
     if (r.kind === 'shrine' || r.kind === 'altar') { this.put(r.kind === 'shrine' ? 'h_shrine_candles' : 'h_plaque_candles', ox, oz, Math.PI / 4, r.kind === 'shrine' ? 1.5 : 1.7, 0, 1); this.spots.push({ kind: r.kind, x: ox, z: oz, room: r }); }
     r.free = free;
   }
+  // лагерь: костёр посередине, часовня в глубине, у ворот путевой камень
+  townDecor(r) {
+    const P = (t, x, z, a = 0, s = 1, solid = 0, y = 0) => this.put(t, r.wx + x, r.wz + z, a, s, y, solid), F = (x, y, z, s, c) => this.flame(r.wx + x, y, r.wz + z, s, c), Li = (x, y, z, c, i) => this.light(r.wx + x, y, r.wz + z, c, i);
+    F(0, .5, 0, 1.15, 0xff6a1a); F(.25, .3, .15, .7, 0xff4a10); F(-.25, .35, -.05, .8, 0xff5a14); Li(0, 1.7, 0, 0xff8a3a, 1.5); this.addSolid(r.wx, r.wz, .9);
+    P('h_crypt', -7.5, -10.5, Math.PI / 4, .85); for (const [a, b] of [[-1, -1], [0, 0], [1, 1]]) this.addSolid(r.wx - 7.5 + a, r.wz - 10.5 + b, 2.3); for (const s of [-1, 1]) { P('h_skull_candle', -4.6 + s * 1.9, -7.9 - s * 1.9, .4, 1, .5); F(-4.6 + s * 1.9, 1.1, -7.9 - s * 1.9, .3); } Li(-5, 1.6, -8, 0xffb060, .8);
+    P('keg', 9, -4.6, .3, 1, .9); P('barrel_large', 8.8, -2.3, 0, 1, .8); P('table_medium_broken', 7.4, -5.6, 1.5, 1, .9); P('crates_stacked', 10.4, -.6, .4, 1, 1); P('pit', 4.9, -5.5, 0, .85, 1.1); F(4.9, .5, -5.5, 1); Li(5.2, 1.7, -4.8, 0xff7a2a, 1); // кузня
+    P('trunk_medium_A', -10, 1, .6, 1, .7); P('box_large', -9.7, 4.6, 1.1, 1, .8); P('c_spikehead', -10.6, 3, 0, 1, .3); P('h_post_lantern', -6.4, 5.4, 2.4, 1.1, .35); F(-6.4 + Math.sin(2.4) * 1.26, 2.5, 5.4 + Math.cos(2.4) * 1.26, .5, 0xffa030); Li(-5.8, 2.4, 4.6, 0xffa040, 1); // стан ловчей
+    P('chest_gold', 5.6, 4.4, -Math.PI * .75, 1.25, 1.1); for (const s of [-1, 1]) { P('candle_triple', 5.6 + 1.6 * s, 4.4 - 1.6 * s, 0, 1.2, .4); F(5.6 + 1.6 * s, 1.68, 4.4 - 1.6 * s, .35); } Li(5.4, 1.8, 4, 0xffb860, .8); // тайник
+    for (const s of [-1, 1]) { P('h_shrine', 1.5 + 2.7 * s, -10.6, 0, 1.25, .8); F(1.5 + 2.7 * s, 3.2, -10.6, .9, 0x7fd8ff); } Li(1.5, 2.8, -9.8, 0x7fd8ff, 1.2); this.addSolid(r.wx + 1.5, r.wz - 12, 1.4); P('h_plaque_candles', 1.5, -12, 0, 1.6); // путевой камень
+    for (const [t, x, z, a, s] of [['h_grave_A', -12, -5, .3, 1], ['h_gravestone', -12.6, -2.6, .1, 1], ['h_grave_B', -11, -7.4, .5, 1], ['h_gravemarker_A', 11.6, 3.6, .2, 1], ['h_gravemarker_B', 12, 6, -.2, 1]]) P(t, x, z, a, s, .6);
+    for (let i = 0; i < (this.opt.won || 0); i++) { const a = -.35 + i * .34, x = Math.cos(a + 2.2) * 13, z = Math.sin(a + 2.2) * 13; P(['c_spikehead', 'c_spikeskull', 'c_spikeheads'][i % 3], x, z, a, 1.35, .35); this.stain(r.wx + x, r.wz + z, 1.2); F(x + .7, .35, z, .3); } // трофеи за убитых боссов
+    for (let i = 0; i < 9; i++) { const a = rnd(TAU), d = rnd(5, 13); if (!this.hitSolid(r.wx + Math.cos(a) * d, r.wz + Math.sin(a) * d, 1)) P(pick(['h_bone_A', 'h_bone_B', 'floor_tile_small_weeds_A']), Math.cos(a) * d, Math.sin(a) * d, rnd(TAU), 1, 0, -.02); } }
+  // цели заданий ставятся в готовую зону; потом заново считаем, где можно пройти
+  questSpot(p, kind, o) { const a = Math.PI / 4, col = this.b.torch;
+    if (kind === 'purge') { this.put('pit', p.x, p.z, a, 1, 0, 1.15); this.flame(p.x, .6, p.z, 1.5, 0xff5a2a); this.light(p.x, 2, p.z, 0xff6a2a, 1.2); for (let i = 0; i < 3; i++) this.put('c_skulls', p.x + Math.cos(i * 2.1) * 1.9, p.z + Math.sin(i * 2.1) * 1.9, i, .8); }
+    else if (kind === 'rescue') { this.put('t_cage', p.x, p.z, a, 1.25, 0, 1.4); this.light(p.x, 2.6, p.z, 0xffc070, 1.1); }
+    else { this.put('h_plaque_candles', p.x, p.z, a, 1.5, 0, .9); this.light(p.x, 2.4, p.z, 0xffd080, 1.2); this.flame(p.x, 1.5, p.z, .5, col); }
+    this.stain(p.x, p.z, 2.2); const s = { kind: 'quest', t: kind, x: p.x, z: p.z, ...o }; this.spots.push(s); return s; }
   titleDecor(r) { for (const [t, x, z, a, s] of [['h_crypt', -6.5, -6.5, Math.PI / 4, .85], ['h_tree_dead_large', -1, -9, 1, 1.6], ['h_tree_dead_large', -9.5, -.5, 3, 1.5], ['h_grave_A', 3.4, -5.4, .5, 1.1], ['h_grave_B', -5.6, 3.2, 1.2, 1.1], ['h_gravestone', 5.6, -3.4, .2, 1.1], ['h_ribcage', 2.6, 2.6, .4, .9], ['c_skulls', -2.6, 2.6, .5, .8], ['c_corpse_K', 3.4, 1.2, 2, 1], ['c_spikeheads', -4.6, -2.2, 0, 1], ['c_spikeskulls', 4.9, -1.2, 1, 1], ['c_pile', -5, .8, 1, .9], ['h_post_lantern', 4.6, -6.9, .8, 1.2]]) this.put(t, r.wx + x, r.wz + z, a, s); for (const [x, z, s] of [[3.4, 1.2, 1.8], [-5, .8, 2], [-2.6, 2.6, 1.3], [-4.6, -2.2, 1.2]]) this.stain(r.wx + x, r.wz + z, s); this.flame(r.wx, .5, r.wz, 1.05, 0xff6a1a); this.flame(r.wx + .22, .3, r.wz + .15, .6, 0xff4a10); this.flame(r.wx - .22, .35, r.wz - .05, .7, 0xff5a14); this.light(r.wx, 1.5, r.wz, 0xff8a3a, 1.1); this.light(r.wx + 4.6, 3, r.wz - 6, 0xffa040, 1); }
 
   // ---------- видимость ----------
@@ -176,6 +200,14 @@ export class Level {
     const F = this.reach = new Uint8Array(M * M), Q = []; const s = this.start; for (let b = -1; b <= 1 && !Q.length; b++) for (let a = -1; a <= 1; a++) { const k = (this.si(s.wz) + b) * M + this.si(s.wx) + a; if (!this.subBlock[k]) { Q.push(k); F[k] = 1; break; } }
     for (let h = 0; h < Q.length; h++) for (const o of [1, -1, M, -M]) { const k = Q[h] + o; if (!F[k] && !this.subBlock[k]) { F[k] = 1; Q.push(k); } }
     this.okAll = this.rooms.every(r => { for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) if (F[(this.si(r.wz) + b) * M + this.si(r.wx) + a]) return true; return false; }) && this.rooms.length > (this.opt.boss || this.opt.title ? 0 : 6); }
+  // Каждая клетка пола должна быть доступна герою его настоящим размером: шаг полметра, заливка от входа
+  walkable(r = .55) {
+    const S = .5, K = N * CELL / S, W = new Uint8Array(K * K), Q = [], pad = (this.b.out ? .15 : .45) + r, H = N * CELL / 2;
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (this.at(i, j)) for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) { const lx = a * S + .25, lz = b * S + .25, x = this.wx(i) - 2 + lx, z = this.wx(j) - 2 + lz, u = lx < pad ? -1 : lx > 4 - pad ? 1 : 0, v = lz < pad ? -1 : lz > 4 - pad ? 1 : 0; if (u && !this.at(i + u, j) || v && !this.at(i, j + v) || u && v && !this.at(i + u, j + v) || this.hitSolid(x, z, r)) continue; W[(j * 8 + b) * K + i * 8 + a] = 1; }
+    const ix = v => Math.floor((v + H) / S), s0 = ix(this.start.wz) * K + ix(this.start.wx); for (let d = 0; d < 14 && !Q.length; d++) for (const e of [d, -d, d * K, -d * K]) if (W[s0 + e]) { Q.push(s0 + e); W[s0 + e] = 2; break; }
+    for (let h = 0; h < Q.length; h++) for (const d of [1, -1, K, -K]) if (W[Q[h] + d] === 1) { W[Q[h] + d] = 2; Q.push(Q[h] + d); }
+    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) if (this.at(i, j)) { let n = 0; for (let b = 0; b < 8; b++) for (let a = 0; a < 8; a++) if (W[(j * 8 + b) * K + i * 8 + a] === 1) n++; if (n > 6) return false; } return true;
+  }
   canGo(x, z) { return this.reach[this.si(z) * M + this.si(x)] === 1; }
   si(x) { return Math.floor(x / SUB + N); }
   updateFlow(x, z) { const s = this.si(z) * M + this.si(x); if (s === this.fs && !this.flowDirty) return; this.fs = s; this.flowDirty = false; const F = this.flow, Q = this.queue, B = this.subBlock; F.fill(65535); let h = 0, t = 0; F[s] = 0; Q[t++] = s; while (h < t) { const c = Q[h++], d = F[c] + 1; if (d > 34) break; for (const o of [1, -1, M, -M]) { const k = c + o; if (F[k] === 65535 && !B[k]) { F[k] = d; Q[t++] = k; } } } }

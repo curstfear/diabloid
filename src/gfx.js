@@ -218,13 +218,13 @@ export function groundTextures(kind) {
   if (cache[kind]) return cache[kind]; const L = new THREE.TextureLoader(), ps = []; const t = (n, srgb) => { let ok; ps.push(new Promise(r => ok = r)); const x = L.load(`assets/m/g_${n}.webp?v=7`, ok, undefined, ok); x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; if (srgb) x.colorSpace = THREE.SRGBColorSpace; return x; };
   const c = cache[kind] = { map: t(kind, true), nrm: t(kind + '_n') }; c.ready = Promise.all(ps); return c;
 }
-export function groundMaterial(kind, ao, size) {
+export function groundMaterial(kind, ao, size, o = {}) {
   const { map, nrm } = groundTextures(kind);
-  const m = new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughness: .88, metalness: 0, normalScale: new THREE.Vector2(1.15, 1.15) });
+  const m = new THREE.MeshStandardMaterial({ map, normalMap: nrm, roughness: .88, metalness: 0, normalScale: new THREE.Vector2(1.15, 1.15) }); if (o.gt) m.color.setRGB(...o.gt);
   m.onBeforeCompile = s => {
-    Object.assign(s.uniforms, { uNoise: gfx.noise, uTime: gfx.time, uAO: { value: ao }, uSz: { value: size }, uLava: { value: kind === 'abyss' ? 1 : 0 } });
+    Object.assign(s.uniforms, { uNoise: gfx.noise, uTime: gfx.time, uAO: { value: ao }, uSz: { value: size }, uLava: { value: kind === 'abyss' ? 1 : 0 }, uLC: { value: new THREE.Vector3(...(o.lava || [3.4, .75, .1])) } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vW;').replace('#include <project_vertex>', '#include <project_vertex>\n vW=(modelMatrix*vec4(transformed,1.)).xyz;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uNoise,uAO; uniform float uTime,uLava,uSz; float gAO; float gWet,gBl;')
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vW; uniform sampler2D uNoise,uAO; uniform float uTime,uLava,uSz; uniform vec3 uLC; float gAO; float gWet,gBl;')
       .replace('#include <map_fragment>', `#include <map_fragment>
       vec4 mac=texture2D(uNoise,vW.xz*.021), mac2=texture2D(uNoise,vW.zx*.057+.3), nt=texture2D(normalMap,vNormalMapUv); gAO=texture2D(uAO,vW.xz/uSz+.5).r; gAO*=mix(.55,1.,smoothstep(.0,.5,nt.b));
       diffuseColor.rgb*=mix(.5,1.5,mac.r*.6+mac2.r*.4);
@@ -234,7 +234,7 @@ export function groundMaterial(kind, ao, size) {
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\n roughnessFactor=mix(mix(mix(.98,.8,nt.b),.3,gWet),.36,gBl);')
       .replace('#include <aomap_fragment>', 'reflectedLight.indirectDiffuse*=gAO; reflectedLight.directDiffuse*=mix(1.,gAO,.85); reflectedLight.directSpecular*=gAO;')
       .replace('#include <normal_fragment_maps>', `vec3 mapN=vec3(nt.xy*2.-1.,0.); mapN.xy*=normalScale*(1.-max(gWet,gBl)*.7); mapN.z=sqrt(max(.05,1.-dot(mapN.xy,mapN.xy))); normal=normalize(tbn*mapN);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=vec3(3.4,.75,.1)*lava*(.55+.45*sin(uTime*1.3+mac.r*14.+vW.x*.4));');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance+=uLC*lava*(.55+.45*sin(uTime*1.3+mac.r*14.+vW.x*.4));');
   };
-  m.customProgramCacheKey = () => 'ground7'; return m;
+  m.customProgramCacheKey = () => 'ground8'; return m;
 }

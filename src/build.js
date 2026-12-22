@@ -1,4 +1,5 @@
 // Билд героя: очки умений и ранги, мутации, боевые слоты, характеристики, сброс
+import { migrate } from './campaign.js';
 import { STROKE, strokeOf, strokeMods } from './stroke.js';
 import { SKILLS, SUPPORTS, SOCKET_LV, supportMods, TREE, CLASSES } from './data.js';
 
@@ -65,6 +66,6 @@ export function reset(s, what) { // 'sk' | 'attr' | 'tree'; цена 1 слез�
 }
 export function levelUp(s) { s.pts++; s.sp++; s.ap += ATTR_PER_LV; }
 export function initBuild(s) { // новый герой или сохранение старой версии
-  s.orbs.tear ??= 0; s.str ??= {}; s.inks ??= {}; s.veins ??= []; if (s.sk) return s; const K = SKILLS[s.cls]; s.sk = { [K[0].id]: 1, [K[1].id]: 1 }; s.mut = {}; s.load = [K[1].id, null, null, null]; s.attr = { str: 0, dex: 0, int: 0, vit: 0 }; s.ap = (s.lv - 1) * ATTR_PER_LV; s.sp = s.lv; if (s.lv > 1) s.orbs.tear += 2;
+  s.orbs.tear ??= 0; s.str ??= {}; s.inks ??= {}; s.veins ??= []; migrate(s); if (s.sk) return s; const K = SKILLS[s.cls]; s.sk = { [K[0].id]: 1, [K[1].id]: 1 }; s.mut = {}; s.load = [K[1].id, null, null, null]; s.attr = { str: 0, dex: 0, int: 0, vit: 0 }; s.ap = (s.lv - 1) * ATTR_PER_LV; s.sp = s.lv; if (s.lv > 1) s.orbs.tear += 2;
   for (let i = 2; i < 5; i++) if (s.lv >= K[i].lv && s.sp > 0) { s.sk[K[i].id] = 1; s.load[i - 1] = K[i].id; s.sp--; } return s;
 }

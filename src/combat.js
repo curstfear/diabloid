@@ -1,5 +1,5 @@
 // Урон, снаряды, горящие зоны, бочки, добыча
-import { G, has } from './state.js';
+import { G, has, mlvl, old } from './state.js';
 import { gfx } from './gfx.js';
 import { fx, C, G as GR } from './fx.js';
 import { sfx } from './audio.js';
@@ -12,6 +12,8 @@ const EK = { phys: 'physD', fire: 'fireD', cold: 'coldD', light: 'lightD', chaos
 const HS = { fire: 'hitfire', cold: 'hitcold', light: 'hitlight' };
 const ec = e => C[e] || C.phys;
 
+// залп: второй и следующие снаряды одного выстрела бьют ту же цель слабее, иначе веер в упор убивает боссов мгновенно
+export function volley(a, f) { const m = a.vh ||= new Map(), l = m.get(f); if (l !== undefined && G.t - l < .3) return .35; m.set(f, G.t); return 1; }
 export function hurtFoe(f, o) {
   if (f.dead || f.immune) return 0; const P = G.P, S = P.S, m = o.m; let el = o.el || m?.el || o.sk?.el || 'phys', d, crit = false;
   if (o.flat !== undefined) d = o.flat; else {
@@ -46,7 +48,7 @@ export function updateShots(dt) {
     if (s.home) { let t = s.home === 1 || s.home.dead || s.hit.has(s.home) ? (s.own ? nearFoeNot(s.x, s.z, 6, s.hit) : null) : s.home; if (!s.own) t = P.hp > 0 ? P : null; if (t) { const d = angDiff(s.dir, Math.atan2(t.x - s.x, t.z - s.z)); if (Math.abs(d) < 1.8) { s.dir += clamp(d, -1, 1) * (s.hs ?? 9) * dt; s.vx = Math.sin(s.dir) * s.sp; s.vz = Math.cos(s.dir) * s.sp; } } }
     s.x += s.vx * dt; s.z += s.vz * dt; if (s.acc) { s.sp += s.acc * dt; s.vx = Math.sin(s.dir) * s.sp; s.vz = Math.cos(s.dir) * s.sp; }
     if (!L.floorAt(s.x, s.z)) { end = true; s.wall = true; } else { const h = L.hitSolid(s.x, s.z, s.kind === 'wave' ? -.6 : -.15); if (h) { if (s.own && breakIn(s.x, s.z, .5)) { if (s.pierce-- <= 0) end = true; } else if (h.r > .75) end = true; } }
-    if (s.own) { for (const f of G.foes) if (!f.dead && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.r) { s.hit.add(f); if (s.boom) { end = true; break; } hurtFoe(f, { sk: s.a.sk, m: s.a.m, k: s.k, x: s.x - s.vx * .1, z: s.z - s.vz * .1, knock: s.kind === 'wave' ? 3 : 2, lite: s.kind === 'wave' }); if (s.pierce-- <= 0) { end = true; break; } } }
+    if (s.own) { for (const f of G.foes) if (!f.dead && !s.hit.has(f) && Math.hypot(f.x - s.x, f.z - s.z) < s.r + f.r) { s.hit.add(f); if (s.boom) { end = true; break; } hurtFoe(f, { sk: s.a.sk, m: s.a.m, k: s.k * volley(s.a, f), x: s.x - s.vx * .1, z: s.z - s.vz * .1, knock: s.kind === 'wave' ? 3 : 2, lite: s.kind === 'wave' }); if (s.pierce-- <= 0) { end = true; break; } } }
     else if (P.hp > 0 && P.inv <= 0 && !P.leap && Math.hypot(P.x - s.x, P.z - s.z) < s.r + P.r) { P.hurt(s.dmg, s.el, s.src); fx.hitSpark(s.x, s.y, s.z, s.c); end = true; }
     drawShot(s, dt); if (end) { const at = G.shots.indexOf(s); if (at >= 0) G.shots.splice(at, 1); if (s.boom) s.boom(s.x, s.z); else if (s.t < s.life) fx.burst(s.x - s.vx * dt, s.y, s.z - s.vz * dt, 6, { c: s.c, sp: 4, s: .22, l: .3 }); } }
 }
@@ -69,15 +71,15 @@ export function updateZones(dt) { for (let i = G.hz.length - 1; i >= 0; i--) { c
 export function breakIn(x, z, r) { let n = 0; for (const b of G.lvl.breaks) if (b.on && Math.hypot(b.x - x, b.z - z) < r + b.r) { smash(b); n++; } return n; }
 export function smash(b) {
   b.on = false; G.lvl.dirty = true; if (b.solid) { G.lvl.removeSolid(b.solid); } sfx(b.chest ? 'chest' : 'wood', 1, b.x, b.z); fx.burst(b.x, .8, b.z, b.chest ? 26 : 14, { c: b.chest ? 0x7a5a34 : 0x5c4630, ad: 0, i: 1.1, ty: 2, sp: 7, s: .34, g: -18, l: .9, rs: 9 }); fx.smoke(b.x, .5, b.z, 4, 0x3a332c, 1.2, .8, 2);
-  if (b.chest) { fx.light(b.x, 2.5, b.z, 0xffc860, 120, .8); fx.burst(b.x, 1, b.z, 30, { c: C.gold, sp: 6, s: .16, l: 1, g: -8, up: 2, i: 2.4 }); fx.ring(b.x, b.z, 3, C.gold, .5); const n = b.gold ? 2 : 1; for (let i = 0; i < n; i++) dropOne(b.x, b.z, b.gold ? 3.6 : 2.2, true); if (b.gold) dropSup(b.x, b.z); }
-  else { if (chance(.035)) dropOne(b.x, b.z, 1); if (chance(.1)) G.P.gainFlask(.5); if (chance(.03)) G.onAmbush?.(b.x, b.z); }
+  if (b.chest) { fx.light(b.x, 2.5, b.z, 0xffc860, 120, .8); fx.burst(b.x, 1, b.z, 30, { c: C.gold, sp: 6, s: .16, l: 1, g: -8, up: 2, i: 2.4 }); fx.ring(b.x, b.z, 3, C.gold, .5); dropOne(b.x, b.z, b.gold ? 3.6 : 1.6, b.gold); if (b.gold && chance(.5)) dropSup(b.x, b.z); }
+  else { if (chance(.012)) dropOne(b.x, b.z, 1); if (chance(.1)) G.P.gainFlask(.5); if (chance(.03)) G.onAmbush?.(b.x, b.z); }
 }
 // ---------- добыча ----------
-export const ilvl = () => Math.max(1, Math.round((G.save.depth - 1) * 1.6 + 1 + G.save.lv * .25));
-export function luck() { return 1 + (G.P.S.g('rarity') + (G.save.zq || 0)) / 100 + G.save.depth * .02; }
+export const ilvl = () => Math.max(1, Math.round(mlvl(G.save.depth)));
+export function luck() { return 1 + (G.P.S.g('rarity') + (G.save.zq || 0)) / 100 + old(G.save.depth) * .02; }
 export function dropOne(x, z, q = 1, sure) {
   const l = luck() * q; const roll = Math.random(); const pu = .006 * l, pr = .075 * l, pm = .36 * Math.min(1.6, l); const r = roll < pu ? 3 : roll < pu + pr ? 2 : roll < pu + pr + pm ? 1 : 0; const t = wpick({ item: 10, orb: 2.6 * Math.sqrt(q), sup: .5 * q });
-  if (t === 'orb') put(x, z, { kind: 'orb', orb: wpick({ spark: 6, chaos: 3 + q, crown: .8 * q }), n: 1 }); else if (t === 'sup') dropSup(x, z); else put(x, z, { kind: 'item', it: genItem(ilvl(), G.save.cls, sure && r === 0 ? 1 : r) });
+  if (t === 'orb') put(x, z, { kind: 'orb', orb: wpick({ spark: 6, chaos: 3 + q, crown: .8 * q }), n: 1 }); else if (t === 'sup') dropSup(x, z); else put(x, z, { kind: 'item', it: genItem(ilvl(), null, sure && r === 0 ? 1 : r) });
 }
 export function dropSup(x, z) { const all = Object.keys(SUPPORTS), un = all.filter(s => !G.save.sup[s]), up = all.filter(s => (G.save.sup[s] || 0) < 5); const id = un.length && chance(.75) ? pick(un) : pick(up.length ? up : all); put(x, z, { kind: 'sup', sup: id }); }
 export const inkName = k => k === 'abyss' ? INKS[k].n : INKS[k].n + ' чернила';

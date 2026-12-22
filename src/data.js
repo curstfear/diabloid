@@ -65,16 +65,18 @@ let uid = Date.now() % 1e9; const nid = () => (uid++).toString(36);
 const affVal = (a, il) => { const v = rnd(a[1], a[2]) + a[3] * il * rnd(.7, 1); return Math.max(1, a[0] === 'leech' ? Math.round(v * 10) / 10 : Math.round(v)); };
 const slotOf = s => s === 'ring2' ? 'ring' : s;
 function rollBase(slot, il, cls) {
-  const it = { id: nid(), slot, il, st: {}, r: 0, base: {} }; const q = (n, a = 0) => Math.min(n - 1, Math.floor(clamp((il + rnd(-3, 3)) / 26) * n));
-  if (slot === W) { const k = CLASSES[cls].wep, t = TIERS[k][q(5)]; it.kind = k; it.name = t[0]; it.model = t[1]; it.icon = ICON[k]; const m = 10 * Math.pow(1.092, il - 1) + il * .6, f = rnd(.92, 1.1); const sp = { axe: [1.3, .78, 1.22, 6], xbow: [1.4, 0.63, 1.13, 8], staff: [1.25, .65, 1.35, 8] }[k]; it.base = { min: Math.round(m * sp[1] * f), max: Math.round(m * sp[2] * f), aspd: sp[0], crit: sp[3] }; }
+  const it = { id: nid(), slot, il, st: {}, r: 0, base: {} }, wk = CLASSES[cls || pick(['war', 'ran', 'mag'])].wep; const q = (n, a = 0) => Math.min(n - 1, Math.floor(clamp((il + rnd(-3, 3)) / 30) * n));
+  if (slot === W) { const k = wk, t = TIERS[k][q(5)]; it.kind = k; it.name = t[0]; it.model = t[1]; it.icon = ICON[k]; const m = 6.4 * Math.pow(1.085, il - 1) + il * .55, f = rnd(.92, 1.1); const sp = { axe: [1.3, .78, 1.22, 6], xbow: [1.4, 0.63, 1.13, 8], staff: [1.25, .65, 1.35, 8] }[k]; it.base = { min: Math.round(m * sp[1] * f), max: Math.round(m * sp[2] * f), aspd: sp[0], crit: sp[3] }; }
   else if (J.includes(slot)) { it.name = TIERS[slot][q(4)]; it.icon = ICON[slot]; const im = pick(slot === 'ring' ? [['resF', 10], ['resC', 10], ['resL', 10], ['life', 8 + il]] : [['regen', 1 + il * .2 | 0], ['mana', 10 + il], ['dmg', 8]]); it.base = { im: [im[0], im[1]] }; }
-  else { const d = chance(.7) ? CLASSES[cls].def : pick(['arm', 'eva', 'es']); const a = TIERS[slot][d]; it.def = d; it.name = a[q(a.length)]; it.icon = ICON[d][slot]; const m = { chest: 1, helm: .55, gloves: .4, boots: .4 }[slot]; it.base = { [d]: Math.round((d === 'es' ? 9 + il * 2.1 : 16 + il * 5.5) * m * rnd(.85, 1.15)) }; }
+  else { const d = cls && chance(.7) ? CLASSES[cls].def : pick(['arm', 'eva', 'es']); const a = TIERS[slot][d]; it.def = d; it.name = a[q(a.length)]; it.icon = ICON[d][slot]; const m = { chest: 1, helm: .55, gloves: .4, boots: .4 }[slot]; it.base = { [d]: Math.round((d === 'es' ? 9 + il * 2.1 : 16 + il * 5.5) * m * rnd(.85, 1.15)) }; }
   return it;
 }
 export function rollAffixes(it, n, keep = []) {
   it.st = {}; it.aff = []; for (const [k, v] of keep) { it.st[k] = v; it.aff.push(k); } while (it.aff.length < n) { if (!addAffix(it)) break; } return it; }
 export function addAffix(it) { const pool = AFFIX.filter(a => a[5].includes(it.slot) && !it.aff.includes(a[0])); if (!pool.length) return false; const o = {}; pool.forEach((a, i) => o[i] = a[4] * (it.def && ['arm', 'eva', 'es'].includes(a[0]) && a[0] !== it.def ? .15 : 1)); const a = pool[wpick(o)]; it.st[a[0]] = affVal(a, it.il); it.aff.push(a[0]); return a[0]; }
 export function nameItem(it) { const bn = it.bn || (it.bn = it.name); if (it.r === 1) { const a = AFFIX.find(a => a[0] === it.aff[0]); it.name = bn; it.pre = a[6]; it.name = `${a[6]}: ${bn.toLowerCase()}`; } else if (it.r === 2) it.name = `${pick(NOUN)} ${pick(OF)}`; }
+// без класса вещь выпадает любая, чужое оружие надеть нельзя
+export const canWear = (it, cls) => it.slot !== W || !it.kind || it.kind === CLASSES[cls].wep, forWhom = it => Object.values(CLASSES).find(c => c.wep === it.kind)?.name;
 export function genItem(il, cls, r, slot) {
   slot ||= wpick({ weapon: 16, helm: 13, chest: 13, gloves: 12, boots: 12, amulet: 9, ring: 16 }); if (r === 3) { const u = pick(UNIQUES.filter(u => u.slot === slot)) || pick(UNIQUES); const it = rollBase(u.slot, il, cls); it.r = 3; it.bn = it.name; it.name = u.name; it.sp = u.sp; it.lore = u.lore; it.aff = Object.keys(u.st); for (const [k, v] of Object.entries(u.st)) it.st[k] = k === 'proj' ? v : Math.max(1, Math.round(v * rnd(.85, 1.15) * (/^(life|mana|add|lifeKill)/.test(k) && k !== 'leech' ? 1 + il * .05 : 1))); return it; }
   const it = rollBase(slot, il, cls); it.r = r; rollAffixes(it, r === 0 ? 0 : r === 1 ? irnd(1, 2) : irnd(3, 5)); nameItem(it); return it;
@@ -102,7 +104,7 @@ export const SKILLS = {
     { id: 'w8', name: 'Землетрясение', icon: 'earth-spit', el: 'fire', pct: 1.35, mana: 24, cd: 11, lv: 9, aim: 'self', range: 6, r: 5, d: 'Три толчка подряд, каждый шире и сильнее прошлого.' }],
   ran: [
     { id: 'r0', name: 'Выстрел', icon: 'crossbow', el: 'phys', pct: 1, range: 15, d: 'Быстрый болт в ближайшего врага.' },
-    { id: 'r1', name: 'Залп', icon: 'arrow-cluster', el: 'phys', pct: .95, mana: 9, cd: 2.6, lv: 1, aim: 'dir', range: 13, d: 'Веер из семи болтов, каждый пробивает двух врагов.' },
+    { id: 'r1', name: 'Залп', icon: 'arrow-cluster', el: 'phys', pct: .95, mana: 9, cd: 2.6, lv: 1, aim: 'dir', range: 13, d: 'Веер из семи болтов, каждый пробивает двух врагов. Второй и следующие болты бьют ту же цель слабее.' },
     { id: 'r2', name: 'Морозная граната', icon: 'ice-bomb', el: 'cold', pct: 1.9, mana: 11, cd: 4, lv: 2, aim: 'point', range: 10, r: 3.6, d: 'Взрывается холодом и замораживает врагов.' },
     { id: 'r3', name: 'Ливень болтов', icon: 'heavy-rain', el: 'phys', pct: .6, mana: 16, cd: 7, lv: 4, aim: 'point', range: 11, r: 4, d: 'Три секунды осыпает область болтами.' },
     { id: 'r4', name: 'Самострел', icon: 'sentry-gun', el: 'light', pct: .75, mana: 18, cd: 11, lv: 7, aim: 'point', range: 7, r: 2, d: 'Ставит турель. Она 9 с сама стреляет разрядами.' },
@@ -166,13 +168,8 @@ OUT.forEach((L, k) => { const id0 = 57 + k * 8; L.forEach(([n, st, sp], i) => { 
 TREE.R = 9.4;
 TREE.adj = TREE.nodes.map(() => []); TREE.edges.forEach(([a, b]) => { TREE.adj[a].push(b); TREE.adj[b].push(a); });
 
-// ---------- зоны ----------
-export const ZONES = [
-  { n: 'Погост Забытых', b: 'grave' }, { n: 'Костяная роща', b: 'grave' }, { n: 'Врата склепа', b: 'grave', boss: 'warlord' },
-  { n: 'Верхний склеп', b: 'crypt' }, { n: 'Залы молчания', b: 'crypt' }, { n: 'Трон Вейгара', b: 'crypt', boss: 'necro' },
-  { n: 'Пепельные копи', b: 'abyss' }, { n: 'Жерло', b: 'abyss' }, { n: 'Суд Мальрека', b: 'abyss', boss: 'inquis' }];
-export function zoneFor(d) { if (d <= 9) return { ...ZONES[d - 1], d }; const boss = d % 3 === 0; const b = ['grave', 'crypt', 'abyss'][Math.floor(d / 3) % 3]; const nm = { grave: ['Гнилые поля', 'Холм висельников', 'Мёртвая чаща'], crypt: ['Бездонный склеп', 'Галерея костей', 'Слепые залы'], abyss: ['Рудник грешников', 'Кузня пепла', 'Сердце бездны'] }[b]; return { n: nm[d % 3], b, d, boss: boss ? ['warlord', 'necro', 'inquis'][Math.floor(d / 3) % 3] : undefined }; }
+// ---------- испытания и опыт ----------
 export const ZMODS = [
   { id: 'fast', n: 'Враги на 25% быстрее', q: 35 }, { id: 'tough', n: 'У врагов на 40% больше здоровья', q: 35 }, { id: 'dmg', n: 'Враги бьют на 30% сильнее', q: 45 }, { id: 'packs', n: 'На 50% больше врагов', q: 40 },
   { id: 'rares', n: 'Вдвое больше редких врагов', q: 45 }, { id: 'boom', n: 'Мертвецы взрываются', q: 40 }, { id: 'regen', n: 'Здоровье и мана восстанавливаются вдвое медленнее', q: 40 }, { id: 'dark', n: 'Кромешная тьма', q: 25 }];
-export const xpFor = l => Math.round(36 * Math.pow(l, 1.75) + 30);
+export const xpFor = l => Math.round(150 * Math.pow(l, 1.5) + 40 * l + 60);

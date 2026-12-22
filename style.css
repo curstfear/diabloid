@@ -106,3 +106,10 @@ svg.i{width:1em;height:1em;fill:currentColor;display:block}
 @media (orientation:landscape) and (max-height:350px){#globes{--k:.84}#mmw{width:88px;height:88px}#mmw::after{inset:-19.5px}#title .logo{width:min(60vw,82vh)}}
 @media (hover:hover) and (pointer:fine){#stick{display:none}}
 @media (prefers-reduced-motion:reduce){#act::after,.sk.rdy::before,.gl.low::before{animation:none}.gl.low::before{opacity:.8}}
+
+/* ---- карта поверх боя, задания, портал ---- */
+#map{left:0;top:0;width:100%;height:100%;z-index:-1}#hud>#map[hidden],#ql[hidden],#tp[hidden]{display:none}
+#mmc{position:relative}#mmw{display:block;pointer-events:auto;padding:0}#mm{pointer-events:none}#mmw.on::before{content:"";position:absolute;inset:-4px;border-radius:50%;box-shadow:0 0 14px 3px rgba(255,190,90,.75)}#tp{position:absolute;pointer-events:auto;top:calc(100% + 24px);right:-14px;white-space:nowrap;font-size:19px;min-height:50px}
+#zn em{display:block;font-style:normal;font-size:15px;line-height:1.15;color:#ffc66a;max-width:min(330px,52vw);padding-top:3px}#zn em:empty{display:none}
+#ql{left:calc(14px + var(--sl));top:calc(96px*var(--u) + 24px + var(--st));max-width:min(270px,44vw);padding:8px 12px 10px;font-size:14.5px;line-height:1.25;color:#e0cfa8;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,rgba(8,5,3,.82),rgba(8,5,3,.45));border-left:2px solid var(--gold)}#ql:empty{display:none}#ql b{font:400 18px/1.1 var(--display);color:var(--gold-l)}#ql p{margin-top:5px}
+@media (orientation:portrait){#tp{top:calc(100% + 22px);right:-6px}#ql{top:calc(130px*var(--u) + 60px + var(--st))}}
