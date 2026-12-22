@@ -56,6 +56,13 @@ function dismiss(x, y) {
   const f = feedT.findIndex(f => at(f.el)); if (f >= 0) { feedT[f].el.remove(); feedT.splice(f, 1); return; } if (b?.classList.contains('on') && at(b)) b.classList.remove('on');
 }
 { const tp = new Map(); addEventListener('pointerdown', e => { if (G.mode === 'play' && panel.hidden && !e.target.closest?.('button,.sk,#mm')) tp.set(e.pointerId, [e.clientX, e.clientY, performance.now()]); }, true); addEventListener('pointerup', e => { const p = tp.get(e.pointerId); tp.delete(e.pointerId); if (p && performance.now() - p[2] < 350 && Math.hypot(e.clientX - p[0], e.clientY - p[1]) < 14) dismiss(e.clientX, e.clientY); }, true); addEventListener('pointercancel', e => tp.delete(e.pointerId), true); }
+// Нажатия. Обычный click телефон не присылает, если палец чуть съехал или другой палец уже лежит на экране.
+// Поэтому касания кнопок считаем сами: кнопки в бою срабатывают сразу, кнопки в окнах при отпускании, а системный click после касания гасим
+{ const dn = new Map(); let mute = 0; const now = () => performance.now(), hit = (b, x, y, m) => { const r = b.getBoundingClientRect(); return x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m; };
+  addEventListener('pointerdown', e => { if (e.pointerType === 'mouse') return; let b = e.target.closest?.('#mn button,#act,#panel button'); if (!b && e.target.id === 'mn') b = [...e.target.children].find(q => hit(q, e.clientX, e.clientY, 5)); if (!b) return; if (b.closest('#panel')) { dn.set(e.pointerId, { b, x: e.clientX, y: e.clientY }); b.classList.add('dn'); } else { dn.set(e.pointerId, null); b.click(); } }, true);
+  const end = e => { if (!dn.has(e.pointerId)) return; const p = dn.get(e.pointerId); dn.delete(e.pointerId); mute = now() + 450; if (!p) return; p.b.classList.remove('dn'); if (e.type === 'pointerup' && p.b.isConnected && !p.b.disabled && Math.hypot(e.clientX - p.x, e.clientY - p.y) < 34 && hit(p.b, e.clientX, e.clientY, 14)) p.b.click(); };
+  addEventListener('pointerup', end, true); addEventListener('pointercancel', end, true);
+  addEventListener('click', e => { if (e.isTrusted && e.detail && e.pointerType !== 'mouse' && now() < mute && !e.target.closest?.('a,#title')) { e.preventDefault(); e.stopImmediatePropagation(); } }, true); }
 // клавиатура и мышь — чтобы играть и с компьютера
 export function bindKeys() {
   const mv = () => { const k = I.keys; const dx = (k.has('KeyD') || k.has('ArrowRight') ? 1 : 0) - (k.has('KeyA') || k.has('ArrowLeft') ? 1 : 0), dy = (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0) - (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0); const l = Math.hypot(dx, dy) || 1, w = toWorld(dx / l, dy / l); I.x = w.x; I.z = w.z; };
