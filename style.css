@@ -7,10 +7,12 @@
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-display:block;src:url(assets/fonts/alegreya-sans-latin-800-normal.woff2) format("woff2")}
 @font-face{font-family:"Alegreya Sans";font-weight:800;font-display:block;src:url(assets/fonts/alegreya-sans-cyrillic-800-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
 @font-face{font-family:"Grenze Gotisch";font-weight:700;font-display:block;src:url(assets/fonts/grenze-gotisch-latin-700-normal.woff2) format("woff2")}
-:root{--slate:#0d1416;--slate2:#162023;--slate3:#213034;--copper:#5f8f80;--copper-d:#2f4a44;--copper-l:#9cc7b4;--bone:#ddd2ba;--dim:#9b9684;--blood:#a32a1e;--ember:#e8843a;
- --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--sc:"Alegreya SC",Georgia,serif;--sans:"Alegreya Sans",system-ui,sans-serif}
+@font-face{font-family:"Forum";font-weight:400 700;font-display:block;src:url(assets/fonts/forum-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:"Forum";font-weight:400 700;font-display:block;src:url(assets/fonts/forum-cyrillic-400-normal.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{--slate:#15100c;--slate2:#1e1813;--slate3:#2a2521;--copper:#c79a54;--copper-d:#7d5c30;--copper-l:#f0d59a;--bone:#d9c8a2;--dim:#9a8a6c;--blood:#8e1510;--ember:#e0702a;--soot:#080605;--iron:#2a2521;--gold:#c79a54;--gold-d:#7d5c30;--gold-l:#f0d59a;
+ --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-right,0px);--display:"Forum","Palatino Linotype",Georgia,serif;--sc:var(--display);--sans:"Alegreya Sans",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;-webkit-touch-callout:none}
-html,body{height:100%;overflow:hidden;background:#050708;color:var(--bone);font:500 16px/1.3 var(--sans);-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:none;position:fixed;inset:0}
+html,body{height:100%;overflow:hidden;background:#080605;color:var(--bone);font:500 16px/1.3 var(--sans);-webkit-user-select:none;user-select:none;overscroll-behavior:none;touch-action:none;position:fixed;inset:0}
 [hidden]{display:none!important}
 canvas#c,canvas#o{position:fixed;inset:0;width:100vw;height:100%;display:block}
 canvas#o{pointer-events:none}
@@ -25,9 +27,10 @@ svg.i{width:1em;height:1em;fill:currentColor;display:block}
 #fade.on{opacity:1;pointer-events:auto}#fade b{font:700 clamp(30px,8vmin,54px)/1 var(--sc)}#fade span{color:var(--dim);max-width:46ch;padding:0 20px}
 
 /* ---- кнопки ---- */
-.btn{min-height:46px;padding:9px 20px;font:700 19px/1.15 var(--sc);color:#f0e6d0;background:linear-gradient(#35504a,#1f322e);border:1px solid var(--copper);box-shadow:inset 0 0 0 2px #0d1716,inset 0 0 0 3px #46695f;clip-path:polygon(9px 0,calc(100% - 9px) 0,100% 9px,100% calc(100% - 9px),calc(100% - 9px) 100%,9px 100%,0 calc(100% - 9px),0 9px)}
-.btn:active{filter:brightness(1.35)}.btn.red{background:linear-gradient(#742419,#3d110c);border-color:#b8553f;box-shadow:inset 0 0 0 2px #1a0806,inset 0 0 0 3px #8e3a2b}.btn.q{background:#141d1f;border-color:#33494a;box-shadow:none;color:var(--bone)}.btn:disabled{opacity:.38;filter:saturate(.3)}
-.btn.s{min-height:40px;font-size:16px;padding:6px 12px}
+/* кованая плита: края 28px не тянутся, середина тянется; картинка выступает за коробку на 2-3px */
+.btn{min-height:46px;padding:7px 32px 9px;font:400 21px/1.1 var(--display);letter-spacing:.02em;color:var(--gold-l);text-shadow:0 2px 2px #000,0 0 6px #000;background:none;border:1px solid transparent;border-image:url(assets/ui/hud-btn.webp) 0 56 fill/0 28px/2px 3px 4px stretch;position:relative}
+.btn.red{color:#ffe3b4;border-image-source:url(assets/ui/hud-btn-red.webp)}.btn.q{color:var(--bone);border-image-source:url(assets/ui/hud-btn-q.webp)}.btn:active{filter:brightness(1.4);transform:translateY(1px)}.btn:disabled{opacity:.42}
+.btn.s{min-height:40px;font-size:17px;padding:5px 24px 7px;border-image-width:0 23px}
 
 /* ---- HUD ---- */
 #hud{position:fixed;inset:0;z-index:5;pointer-events:none}#hud>*{position:absolute}
